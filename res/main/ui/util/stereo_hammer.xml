@@ -353,16 +353,15 @@
 				</cell>
 				
 				<group text="groups.metering" hexpand="true">
-					<grid rows="3" cols="2">
+					<grid rows="5" cols="3">
 						<!-- Row 1 -->
-						<cell cols="2">
+						<cell cols="3">
 							<label text="labels.chan.correlation" />
 						</cell>
 						
-						<!-- Row 2: input correlometer -->
-						<label text="labels.chan.in" />
-						<hbox hexpand="true">
-							<label text="-1" font.size="8" hfill="true" text.halign="-1" pad.t="2" pad.r="1"/>
+						<!-- Row 2: correlometers -->
+						<label hreduce="true" text="-1" hfill="true" text.halign="-1" pad.t="2" pad.r="1"/>
+						<ledmeter hexpand="true" text.visible="false">
 							<ledchannel
 								id="in_cm"
 								width.min="13"
@@ -373,21 +372,9 @@
 								balance.visibility="true"
 								log="false"
 								type="peak"
-								text.visibility="false"
-								hexpand="true"
 								bg.color="bg_schema"
-								balance.color="bright_cyan"
-								value.color="cyan"
-								inactive.brightness="1.0"
-								inactive.bg.brightness="1.0"
-								inactive.bg.color="bg_schema" />
-							<label text="+1" font.size="8" hfill="true" text.halign="1" pad.t="2"/>
-						</hbox>
-						
-						<!-- Row 3: output correlometer -->
-						<label text="labels.chan.out" />
-						<hbox hexpand="true">
-							<label text="-1" font.size="8" hfill="true" text.halign="-1" pad.t="2" pad.r="1"/>
+								balance.color="reference_ref_1"
+								value.color="reference_ref_1" />
 							<ledchannel
 								id="out_cm"
 								width.min="13"
@@ -398,16 +385,83 @@
 								balance.visibility="true"
 								log="false"
 								type="peak"
-								text.visibility="false"
 								hexpand="true"
 								bg.color="bg_schema"
-								balance.color="bright_cyan"
-								value.color="cyan"
-								inactive.brightness="1.0"
-								inactive.bg.brightness="1.0"
-								inactive.bg.color="bg_schema" />
-							<label text="+1" font.size="8" hfill="true" text.halign="1" pad.t="2"/>
-						</hbox>
+								balance.color="reference_mix_1"
+								value.color="reference_mix_1" />
+						</ledmeter>
+						<label hreduce="true" text="+1" hfill="true" text.halign="1" pad.t="2"/>
+						
+						<!-- Row 3 -->
+						<cell cols="3">
+							<label text="labels.balance" />
+						</cell>
+						
+						<!-- Row 4: panometers -->
+						<label hreduce="true" text="labels.chan.L_eft" hfill="true" text.halign="-1" pad.t="2" pad.r="1"/>
+						<ledmeter hexpand="true" text.visible="false">
+							<ledchannel
+								id="in_pm"
+								width.min="13"
+								width.max="13"
+								min="-100"
+								max="100"
+								balance="0"
+								balance.visibility="true"
+								log="false"
+								type="peak"
+								bg.color="bg_schema"
+								balance.color="reference_ref_1"
+								value.color="reference_ref_1" />
+							<ledchannel
+								id="out_pm"
+								width.min="13"
+								width.max="13"
+								min="-100"
+								max="100"
+								balance="0"
+								balance.visibility="true"
+								log="false"
+								type="peak"
+								hexpand="true"
+								bg.color="bg_schema"
+								balance.color="reference_mix_1"
+								value.color="reference_mix_1" />
+						</ledmeter>
+						<label hreduce="true" text="labels.chan.R_ight" hfill="true" text.halign="1" pad.t="2"/>
+
+						<!-- Row 5: mid/side balance meters -->
+						<label hreduce="true" text="labels.chan.M_id" hfill="true" text.halign="-1" pad.t="2" pad.r="1"/>
+						<ledmeter hexpand="true" text.visible="false">
+							<ledchannel
+								id="in_ms"
+								width.min="13"
+								width.max="13"
+								min="-100"
+								max="100"
+								balance="0"
+								balance.visibility="true"
+								log="false"
+								type="peak"
+								bg.color="bg_schema"
+								balance.color="reference_ref_1"
+								value.color="reference_ref_1" />
+							<ledchannel
+								id="out_ms"
+								width.min="13"
+								width.max="13"
+								min="-100"
+								max="100"
+								balance="0"
+								balance.visibility="true"
+								log="false"
+								type="peak"
+								hexpand="true"
+								bg.color="bg_schema"
+								balance.color="reference_mix_1"
+								value.color="reference_mix_1" />
+						</ledmeter>
+						<label hreduce="true" text="labels.chan.S_ide" hfill="true" text.halign="1" pad.t="2"/>
 					</grid>
 				</group>
 				

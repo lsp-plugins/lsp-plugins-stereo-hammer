@@ -162,7 +162,11 @@ namespace lsp
             STREAM("gon", "Goniometer stream buffer", 5, 128, 0x8000),
             METER("in_cm", "Input Correlation meter", U_PERCENT, stereo_hammer_metadata::CORRELATION),
             METER("out_cm", "Output Correlation meter", U_PERCENT, stereo_hammer_metadata::CORRELATION),
-            METER("panm", "Panorama meter", U_NONE, stereo_hammer_metadata::PANOMETER),
+            METER("in_pm", "Input panorama meter", U_PERCENT, stereo_hammer_metadata::PANOMETER),
+            METER("out_pm", "Output panorama meter", U_PERCENT, stereo_hammer_metadata::PANOMETER),
+            METER("in_ms", "Input mid/side balance meter", U_PERCENT, stereo_hammer_metadata::MSBALANCE),
+            METER("out_ms", "Output mid/side balance  meter", U_PERCENT, stereo_hammer_metadata::MSBALANCE),
+
             METER("msbm", "Mid/Side balance meter", U_NONE, stereo_hammer_metadata::PANOMETER),
             METER("pk", "Peak meter", U_GAIN_AMP, stereo_hammer_metadata::LOUD_METER),
             METER("tp", "True Peak meter", U_GAIN_AMP, stereo_hammer_metadata::LOUD_METER),

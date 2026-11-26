@@ -97,6 +97,8 @@ namespace lsp
             construct_clipper(&sOutClip);
             construct_stage(&sLRProc);
             construct_stage(&sMSProc);
+            for (size_t i=0; i<MTRP_TOTAL; ++i)
+                construct_meters(&vMeters[i]);
 
             // Initialize other parameters
             vBuffer[0]          = NULL;
@@ -108,17 +110,12 @@ namespace lsp
             nGonioPeriod        = 0;
             nMonitoring         = MON_STEREO;
             fGonioScale         = GAIN_AMP_0_DB;
-            fCorrIn             = 0.0f;
-            fCorrOut            = 0.0f;
 
             pBypass             = NULL;
             pMonitoring         = NULL;
 
             pGonioScale         = NULL;
             pGoniometer         = NULL;
-            pCorrIn             = NULL;
-            pCorrOut            = NULL;
-            pPanorama           = NULL;
             pMSBalance          = NULL;
             pPeak               = NULL;
             pTruePeak           = NULL;
@@ -176,6 +173,15 @@ namespace lsp
             param->fRotate          = 0.0f;
             param->fRotateCos       = 1.0f;
             param->fRotateSin       = 0.0f;
+        }
+
+        void stereo_hammer::construct_meters(meters_t *meters)
+        {
+            for (size_t i=0; i<MTR_TOTAL; ++i)
+            {
+                meters->vValues[i]  = 0.0f;
+                meters->vPorts[i]   = NULL;
+            }
         }
 
         void stereo_hammer::construct_clipper(clipper_t *clip)
@@ -274,9 +280,12 @@ namespace lsp
             SKIP_PORT("Show output goniometer");
             BIND_PORT(pGonioScale);
             BIND_PORT(pGoniometer);
-            BIND_PORT(pCorrIn);
-            BIND_PORT(pCorrOut);
-            BIND_PORT(pPanorama);
+            for (size_t i=0; i<MTRP_TOTAL; ++i)
+                BIND_PORT(vMeters[i].vPorts[MTR_CORRELATION]);
+            for (size_t i=0; i<MTRP_TOTAL; ++i)
+                BIND_PORT(vMeters[i].vPorts[MTR_PANORAMA]);
+            for (size_t i=0; i<MTRP_TOTAL; ++i)
+                BIND_PORT(vMeters[i].vPorts[MTR_MSBALANCE]);
             BIND_PORT(pMSBalance);
             BIND_PORT(pPeak);
             BIND_PORT(pTruePeak);
@@ -363,14 +372,30 @@ namespace lsp
             const size_t max_delay      = dspu::millis_to_samples(sr, meta::stereo_hammer_metadata::DELAY_SHIFT_MAX);
             const size_t corr_period    = dspu::millis_to_samples(sr, meta::stereo_hammer_metadata::CORR_PERIOD);
 
-            // Configure correlometers
-            sInCorr.init(corr_period);
-            sInCorr.set_period(corr_period);
-            sInCorr.clear();
+            // Configure meters
+            for (size_t i=0; i<MTRP_TOTAL; ++i)
+            {
+                meters_t * const m          = &vMeters[i];
 
-            sOutCorr.init(corr_period);
-            sOutCorr.set_period(corr_period);
-            sOutCorr.clear();
+                // Correlometer
+                m->sCorr.init(corr_period);
+                m->sCorr.set_period(corr_period);
+                m->sCorr.clear();
+
+                // Panometer
+                m->sPanometer.init(corr_period);
+                m->sPanometer.set_period(corr_period);
+                m->sPanometer.set_pan_law(dspu::PAN_LAW_EQUAL_POWER);
+                m->sPanometer.set_default_pan(0.5f);
+                m->sPanometer.clear();
+
+                // Mid/Side balance meter
+                m->sMSBalance.init(corr_period);
+                m->sMSBalance.set_period(corr_period);
+                m->sMSBalance.set_pan_law(dspu::PAN_LAW_LINEAR);
+                m->sMSBalance.set_default_pan(0.0f);
+                m->sMSBalance.clear();
+            }
 
             // Update sample rate for the bypass processors
             for (size_t i=0; i<2; ++i)
@@ -746,9 +771,14 @@ namespace lsp
             sMSProc.vMeasure[0]     = GAIN_AMP_M_INF_DB;
             sMSProc.vMeasure[1]     = GAIN_AMP_M_INF_DB;
 
+            for (size_t i=0; i<MTRP_TOTAL; ++i)
+            {
+                meters_t * const m              = &vMeters[i];
 
-            fCorrIn                 = 0.0f;
-            fCorrOut                = 0.0f;
+                m->vValues[MTR_CORRELATION]     = 0.0f;
+                m->vValues[MTR_PANORAMA]        = 0.5f;
+                m->vValues[MTR_MSBALANCE]       = 0.0f;
+            }
         }
 
         void stereo_hammer::output_meters()
@@ -765,8 +795,14 @@ namespace lsp
             sMSProc.pMeasureLvl[0]->set_value(sMSProc.vMeasure[0]);
             sMSProc.pMeasureLvl[1]->set_value(sMSProc.vMeasure[1]);
 
-            pCorrIn->set_value(fCorrIn * 100.0f);
-            pCorrOut->set_value(fCorrOut * 100.0f);
+            for (size_t i=0; i<MTRP_TOTAL; ++i)
+            {
+                meters_t * const m              = &vMeters[i];
+
+                m->vPorts[MTR_CORRELATION]->set_value(m->vValues[MTR_CORRELATION] * 100.0f);
+                m->vPorts[MTR_PANORAMA]->set_value((m->vValues[MTR_PANORAMA] - 0.5f) * 200.0f);
+                m->vPorts[MTR_MSBALANCE]->set_value((m->vValues[MTR_MSBALANCE] - 0.5f) * 200.0f);
+            }
         }
 
         void stereo_hammer::process_goniometer(float **ins, float **outs, size_t samples)
@@ -978,6 +1014,40 @@ namespace lsp
             }
         }
 
+        inline float stereo_hammer::sign_min(float a, float b)
+        {
+            return (fabsf(a) < fabsf(b)) ? a : b;
+        }
+
+        inline float stereo_hammer::sign_max(float a, float b)
+        {
+            return (fabsf(a) < fabsf(b)) ? b : a;
+        }
+
+        void stereo_hammer::process_meters(meters_t *m, const float *a, const float *b, size_t samples)
+        {
+            // Correlation
+            float c_min                     = 0.0f;
+            float c_max                     = 0.0f;
+            m->sCorr.process(vBuffer[0], a, b, samples);
+            dsp::minmax(vBuffer[0], samples, &c_min, &c_max);
+            c_max                           = sign_max(c_min, c_max);
+            m->vValues[MTR_CORRELATION]     = sign_max(m->vValues[MTR_CORRELATION], c_max);
+
+            // Panorama
+            m->sPanometer.process(vBuffer[0], a, b, samples);
+            dsp::minmax(vBuffer[0], samples, &c_min, &c_max);
+            c_max                           = lsp_max(c_min, c_max);
+            m->vValues[MTR_PANORAMA]        = lsp_max(m->vValues[MTR_PANORAMA], c_max);
+
+            // Mid/Side balance
+            dsp::lr_to_ms(vBuffer[0], vBuffer[1], a, b, samples);
+            m->sMSBalance.process(vBuffer[0], vBuffer[0], vBuffer[1], samples);
+            dsp::minmax(vBuffer[0], samples, &c_min, &c_max);
+            c_max                           = lsp_max(c_min, c_max);
+            m->vValues[MTR_MSBALANCE]       = lsp_max(m->vValues[MTR_MSBALANCE], c_max);
+        }
+
         void stereo_hammer::process(size_t samples)
         {
             bind_buffers();
@@ -993,7 +1063,7 @@ namespace lsp
                 ins[1]              = vChannels[1].vIn;
 
                 // Measure correlation of input signal
-                fCorrIn             = update_correlation(fCorrIn, sInCorr, ins[0], ins[1], to_do);
+                process_meters(&vMeters[MTRP_IN], ins[0], ins[1], to_do);
 
                 // Apply pre-clipping
                 outs[0]             = vChannels[0].vData;
@@ -1027,11 +1097,11 @@ namespace lsp
                 // Apply in-place post-clipping
                 process_clipper(&sOutClip, outs, outs, offset, samples, to_do);
 
-                // Apply goniometer and output correlometer
+                // Apply goniometer and output meters
                 ins[0]              = vChannels[0].vIn;
                 ins[1]              = vChannels[1].vIn;
                 process_goniometer(ins, outs, to_do);
-                fCorrOut            = update_correlation(fCorrOut, sOutCorr, outs[0], outs[1], to_do);
+                process_meters(&vMeters[MTRP_OUT], outs[0], outs[1], to_do);
 
                 // Apply monitoring setup
                 apply_monitoring(outs, to_do);

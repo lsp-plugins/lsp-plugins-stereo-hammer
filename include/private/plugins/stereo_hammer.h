@@ -70,6 +70,23 @@ namespace lsp
                     MON_RIGHT_ONLY,
                 };
 
+                enum meter_position_t
+                {
+                    MTRP_IN,
+                    MTRP_OUT,
+
+                    MTRP_TOTAL
+                };
+
+                enum meter_value_t
+                {
+                    MTR_CORRELATION,
+                    MTR_PANORAMA,
+                    MTR_MSBALANCE,
+
+                    MTR_TOTAL,
+                };
+
                 typedef struct clipper_t
                 {
                     dspu::sigmoid::function_t   hFunc;      // Sigmoid function
@@ -123,6 +140,16 @@ namespace lsp
                     plug::IPort        *pMeasureLvl[2];
                 } stage_t;
 
+                typedef struct meters_t
+                {
+                    float               vValues[MTR_TOTAL]; // Current values
+                    dspu::Correlometer  sCorr;              // Correlometer
+                    dspu::Panometer     sPanometer;         // Panometer
+                    dspu::Panometer     sMSBalance;         // Mid/Side balance
+
+                    plug::IPort        *vPorts[MTR_TOTAL];  // Metering pots
+                } meters_t;
+
                 typedef struct channel_t
                 {
                     // DSP processing modules
@@ -152,13 +179,11 @@ namespace lsp
                 clipper_t           sOutClip;           // Output clipper
                 stage_t             sLRProc;            // Left/Right processing stage
                 stage_t             sMSProc;            // Mid/Side processing stage
+                meters_t            vMeters[MTRP_TOTAL];// Different meters
                 dspu::LoudnessMeter sMLUFSMeter;        // Momentary LUFS meter
                 dspu::LoudnessMeter sSLUFSMeter;        // Short-term LUFS meter
                 dspu::ILUFSMeter    sLLUFSMeter;        // Long-term LUFS meter
                 dspu::ILUFSMeter    sILUFSMeter;        // Integrated loudness meter for an infinite period
-                dspu::Correlometer  sInCorr;            // Input correlometer
-                dspu::Correlometer  sOutCorr;           // Output correlometer
-                dspu::Panometer     sPanometer;         // Panometer
                 dspu::Panometer     sMsBalance;         // Mid/Side balance
 
                 float              *vBuffer[2];         // Temporary buffer for audio processing
@@ -168,17 +193,12 @@ namespace lsp
                 uint32_t            nGonioPeriod;       // Goniometer period
                 uint32_t            nMonitoring;        // Monitoring mode
                 float               fGonioScale;        // Goniometer scale
-                float               fCorrIn;            // Input correlation
-                float               fCorrOut;           // Output correlation
 
                 plug::IPort        *pMonitoring;        // Monitoring mode
                 plug::IPort        *pBypass;            // Bypass
 
                 plug::IPort        *pGonioScale;        // Goniometer scaling
                 plug::IPort        *pGoniometer;        // Goniometer data
-                plug::IPort        *pCorrIn;            // Input correlation meter
-                plug::IPort        *pCorrOut;           // Output correlation meter
-                plug::IPort        *pPanorama;          // Panometer output
                 plug::IPort        *pMSBalance;         // Mid/Side balance output
                 plug::IPort        *pPeak;              // Peak meter outputs
                 plug::IPort        *pTruePeak;          // True peak meter outputs
@@ -191,8 +211,11 @@ namespace lsp
                 uint8_t            *pData;              // Allocated data
 
             protected:
+                static inline float sign_min(float a, float b);
+                static inline float sign_max(float a, float b);
                 static void         construct_stage(stage_t *stage);
                 static void         construct_stage_param(stage_param_t *param);
+                static void         construct_meters(meters_t *meters);
                 static void         bind_stage(stage_t *stage, size_t & port_id, plug::IPort **ports);
                 static void         init_stage(stage_t *stage);
                 static void         measure_levels(stage_t *stage, const float *a, const float *b, measure_t measure, size_t samples);
@@ -215,6 +238,7 @@ namespace lsp
                                         size_t offset, size_t total, size_t samples);
                 void                process_goniometer(float **ins, float **outs, size_t samples);
                 bool                process_clipper(clipper_t *clip, float **ins, float **outs, size_t offset, size_t total, size_t samples);
+                void                process_meters(meters_t *m, const float *a, const float *b, size_t samples);
                 float               update_correlation(float value, dspu::Correlometer & corr, const float *a, const float *b, size_t samples);
                 void                apply_monitoring(float **bufs, size_t samples);
 
