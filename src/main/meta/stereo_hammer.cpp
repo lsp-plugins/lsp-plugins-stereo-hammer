@@ -96,6 +96,8 @@ namespace lsp
             // Common controls
             BYPASS,
             COMBO("monitor", "Monitoring mode", "Monitoring", 0, monitoring_selectors),
+            TRIGGER("r_llufs", "Reset Long-Term Lufs Meter", "Reset LLUFS"),
+            TRIGGER("r_ilufs", "Reset Integrated Lufs Meter", "Reset ILUFS"),
 
             // Input
             IN_GAIN,
@@ -165,16 +167,19 @@ namespace lsp
             METER("in_pm", "Input panorama meter", U_PERCENT, stereo_hammer_metadata::PANOMETER),
             METER("out_pm", "Output panorama meter", U_PERCENT, stereo_hammer_metadata::PANOMETER),
             METER("in_ms", "Input mid/side balance meter", U_PERCENT, stereo_hammer_metadata::MSBALANCE),
-            METER("out_ms", "Output mid/side balance  meter", U_PERCENT, stereo_hammer_metadata::MSBALANCE),
+            METER("out_ms", "Output mid/side balance meter", U_PERCENT, stereo_hammer_metadata::MSBALANCE),
+            METER("i_mlufs", "Input Momentary LUFS meter", U_GAIN_AMP, stereo_hammer_metadata::LOUD_METER),
+            METER("o_mlufs", "Output Momentary LUFS meter", U_GAIN_AMP, stereo_hammer_metadata::LOUD_METER),
+            METER("i_slufs", "Input Short-Term LUFS meter", U_GAIN_AMP, stereo_hammer_metadata::LOUD_METER),
+            METER("o_slufs", "Output Short-Term LUFS meter", U_GAIN_AMP, stereo_hammer_metadata::LOUD_METER),
+            METER("i_llufs", "Input Long-Term LUFS meter", U_GAIN_AMP, stereo_hammer_metadata::LOUD_METER),
+            METER("o_llufs", "Output Long-Term LUFS meter", U_GAIN_AMP, stereo_hammer_metadata::LOUD_METER),
+            METER("i_ilufs", "Input Integrated LUFS meter", U_GAIN_AMP, stereo_hammer_metadata::LOUD_METER),
+            METER("o_ilufs", "Output Integrated LUFS meter", U_GAIN_AMP, stereo_hammer_metadata::LOUD_METER),
 
-            METER("msbm", "Mid/Side balance meter", U_NONE, stereo_hammer_metadata::PANOMETER),
-            METER("pk", "Peak meter", U_GAIN_AMP, stereo_hammer_metadata::LOUD_METER),
             METER("tp", "True Peak meter", U_GAIN_AMP, stereo_hammer_metadata::LOUD_METER),
             METER("rms", "RMS meter", U_GAIN_AMP, stereo_hammer_metadata::LOUD_METER),
-            METER("mlufs", "Momentary LUFS meter", U_GAIN_AMP, stereo_hammer_metadata::LOUD_METER),
-            METER("slufs", "Short-Term LUFS meter", U_GAIN_AMP, stereo_hammer_metadata::LOUD_METER),
-            METER("llufs", "Long-Term LUFS meter", U_GAIN_AMP, stereo_hammer_metadata::LOUD_METER),
-            METER("ilufs", "Integrated LUFS meter", U_GAIN_AMP, stereo_hammer_metadata::LOUD_METER),
+
             METER("ilm_l", "Input level meter left", U_GAIN_AMP, stereo_hammer_metadata::LOUD_METER),
             METER("ilm_r", "Input level meter right", U_GAIN_AMP, stereo_hammer_metadata::LOUD_METER),
             METER("olm_l", "Output level meter left", U_GAIN_AMP, stereo_hammer_metadata::LOUD_METER),

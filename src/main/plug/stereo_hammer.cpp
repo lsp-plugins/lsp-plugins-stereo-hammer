@@ -120,10 +120,8 @@ namespace lsp
             pPeak               = NULL;
             pTruePeak           = NULL;
             pRMS                = NULL;
-            pMLufs              = NULL;
-            pSLufs              = NULL;
-            pLLufs              = NULL;
-            pILufs              = NULL;
+            pResetLLufs         = NULL;
+            pResetILufs         = NULL;
 
             pData               = NULL;
         }
@@ -244,6 +242,46 @@ namespace lsp
 
             init_stage(&sLRProc);
             init_stage(&sMSProc);
+            for (size_t i=0; i<MTRP_TOTAL; ++i)
+            {
+                meters_t * const m  = &vMeters[i];
+                if (m->sMLufs.init(2, dspu::bs::LUFS_MOMENTARY_PERIOD) != STATUS_OK)
+                    return;
+                if (m->sSLufs.init(2, dspu::bs::LUFS_SHORT_TERM_PERIOD) != STATUS_OK)
+                    return;
+                if (m->sLLufs.init(2, meta::stereo_hammer_metadata::LLUFS_TIME, dspu::bs::LUFS_MOMENTARY_PERIOD) != STATUS_OK)
+                    return;
+                if (m->sILufs.init(2, 0.0f, dspu::bs::LUFS_MOMENTARY_PERIOD) != STATUS_OK)
+                    return;
+
+                m->sMLufs.set_period(dspu::bs::LUFS_MOMENTARY_PERIOD);
+                m->sMLufs.set_weighting(dspu::bs::WEIGHT_K);
+                m->sSLufs.set_period(dspu::bs::LUFS_SHORT_TERM_PERIOD);
+                m->sSLufs.set_weighting(dspu::bs::WEIGHT_K);
+                m->sLLufs.set_weighting(dspu::bs::WEIGHT_K);
+                m->sLLufs.set_integration_period(meta::stereo_hammer_metadata::LLUFS_TIME);
+                m->sILufs.set_weighting(dspu::bs::WEIGHT_K);
+
+                m->sMLufs.set_active(0, true);
+                m->sMLufs.set_active(1, true);
+                m->sMLufs.set_designation(0, dspu::bs::CHANNEL_LEFT);
+                m->sMLufs.set_designation(1, dspu::bs::CHANNEL_RIGHT);
+
+                m->sSLufs.set_active(0, true);
+                m->sSLufs.set_active(1, true);
+                m->sSLufs.set_designation(0, dspu::bs::CHANNEL_LEFT);
+                m->sSLufs.set_designation(1, dspu::bs::CHANNEL_RIGHT);
+
+                m->sLLufs.set_active(0, true);
+                m->sLLufs.set_active(1, true);
+                m->sLLufs.set_designation(0, dspu::bs::CHANNEL_LEFT);
+                m->sLLufs.set_designation(1, dspu::bs::CHANNEL_RIGHT);
+
+                m->sILufs.set_active(0, true);
+                m->sILufs.set_active(1, true);
+                m->sILufs.set_designation(0, dspu::bs::CHANNEL_LEFT);
+                m->sILufs.set_designation(1, dspu::bs::CHANNEL_RIGHT);
+            }
 
             // Bind ports
             lsp_trace("Binding ports");
@@ -260,6 +298,8 @@ namespace lsp
             // Bind bypass
             BIND_PORT(pBypass);
             BIND_PORT(pMonitoring);
+            BIND_PORT(pResetLLufs);
+            BIND_PORT(pResetILufs);
 
             // Bind processor-specific ports
             lsp_trace("Binding input clipper");
@@ -286,14 +326,16 @@ namespace lsp
                 BIND_PORT(vMeters[i].vPorts[MTR_PANORAMA]);
             for (size_t i=0; i<MTRP_TOTAL; ++i)
                 BIND_PORT(vMeters[i].vPorts[MTR_MSBALANCE]);
-            BIND_PORT(pMSBalance);
-            BIND_PORT(pPeak);
+            for (size_t i=0; i<MTRP_TOTAL; ++i)
+                BIND_PORT(vMeters[i].vPorts[MTR_MLUFS]);
+            for (size_t i=0; i<MTRP_TOTAL; ++i)
+                BIND_PORT(vMeters[i].vPorts[MTR_SLUFS]);
+            for (size_t i=0; i<MTRP_TOTAL; ++i)
+                BIND_PORT(vMeters[i].vPorts[MTR_LLUFS]);
+            for (size_t i=0; i<MTRP_TOTAL; ++i)
+                BIND_PORT(vMeters[i].vPorts[MTR_ILUFS]);
             BIND_PORT(pTruePeak);
             BIND_PORT(pRMS);
-            BIND_PORT(pMLufs);
-            BIND_PORT(pSLufs);
-            BIND_PORT(pLLufs);
-            BIND_PORT(pILufs);
 
             for (size_t i=0; i<2; ++i)
                 BIND_PORT(vChannels[i].pLevelIn);
@@ -395,6 +437,12 @@ namespace lsp
                 m->sMSBalance.set_pan_law(dspu::PAN_LAW_LINEAR);
                 m->sMSBalance.set_default_pan(0.0f);
                 m->sMSBalance.clear();
+
+                // LUFS meters
+                m->sMLufs.set_sample_rate(sr);
+                m->sSLufs.set_sample_rate(sr);
+                m->sLLufs.set_sample_rate(sr);
+                m->sILufs.set_sample_rate(sr);
             }
 
             // Update sample rate for the bypass processors
@@ -482,6 +530,8 @@ namespace lsp
         void stereo_hammer::update_settings()
         {
             const bool bypass       = pBypass->value() >= 0.5f;
+            const bool rst_llufs    = pResetLLufs->value() >= 0.5f;
+            const bool rst_ilufs    = pResetILufs->value() >= 0.5f;
 
             for (size_t i=0; i<2; ++i)
             {
@@ -498,6 +548,17 @@ namespace lsp
             nGonioPeriod        = dspu::hz_to_samples(fSampleRate, meta::stereo_hammer_metadata::GONIO_REFRESH_RATE);
             fGonioScale         = dspu::db_to_gain(pGonioScale->value());
             nMonitoring         = uint32_t(pMonitoring->value());
+
+            // Update meters
+            for (size_t i=0; i<MTRP_TOTAL; ++i)
+            {
+                meters_t * const m = &vMeters[i];
+
+                if (rst_llufs)
+                    m->sLLufs.clear();
+                if (rst_ilufs)
+                    m->sILufs.clear();
+            }
         }
 
         void stereo_hammer::bind_buffers()
@@ -778,6 +839,10 @@ namespace lsp
                 m->vValues[MTR_CORRELATION]     = 0.0f;
                 m->vValues[MTR_PANORAMA]        = 0.5f;
                 m->vValues[MTR_MSBALANCE]       = 0.0f;
+                m->vValues[MTR_MLUFS]           = 0.0f;
+                m->vValues[MTR_SLUFS]           = 0.0f;
+                m->vValues[MTR_LLUFS]           = 0.0f;
+                m->vValues[MTR_ILUFS]           = 0.0f;
             }
         }
 
@@ -802,6 +867,10 @@ namespace lsp
                 m->vPorts[MTR_CORRELATION]->set_value(m->vValues[MTR_CORRELATION] * 100.0f);
                 m->vPorts[MTR_PANORAMA]->set_value((m->vValues[MTR_PANORAMA] - 0.5f) * 200.0f);
                 m->vPorts[MTR_MSBALANCE]->set_value((m->vValues[MTR_MSBALANCE] - 0.5f) * 200.0f);
+                m->vPorts[MTR_MLUFS]->set_value(m->vValues[MTR_MLUFS]);
+                m->vPorts[MTR_SLUFS]->set_value(m->vValues[MTR_SLUFS]);
+                m->vPorts[MTR_LLUFS]->set_value(m->vValues[MTR_LLUFS]);
+                m->vPorts[MTR_ILUFS]->set_value(m->vValues[MTR_ILUFS]);
             }
         }
 
@@ -1026,24 +1095,55 @@ namespace lsp
 
         void stereo_hammer::process_meters(meters_t *m, const float *a, const float *b, size_t samples)
         {
+            float * const tmp_a             = vBuffer[0];
+            float * const tmp_b             = vBuffer[1];
+
             // Correlation
             float c_min                     = 0.0f;
             float c_max                     = 0.0f;
-            m->sCorr.process(vBuffer[0], a, b, samples);
-            dsp::minmax(vBuffer[0], samples, &c_min, &c_max);
+            m->sCorr.process(tmp_a, a, b, samples);
+            dsp::minmax(tmp_a, samples, &c_min, &c_max);
             c_max                           = sign_max(c_min, c_max);
             m->vValues[MTR_CORRELATION]     = sign_max(m->vValues[MTR_CORRELATION], c_max);
 
             // Panorama
-            m->sPanometer.process(vBuffer[0], a, b, samples);
-            dsp::minmax(vBuffer[0], samples, &c_min, &c_max);
+            m->sPanometer.process(tmp_a, a, b, samples);
+            dsp::minmax(tmp_a, samples, &c_min, &c_max);
             c_max                           = lsp_max(c_min, c_max);
             m->vValues[MTR_PANORAMA]        = lsp_max(m->vValues[MTR_PANORAMA], c_max);
 
+            // Compute Momentary LUFS value
+            m->sMLufs.bind(0, NULL, a, 0);
+            m->sMLufs.bind(1, NULL, b, 0);
+            m->sMLufs.process(tmp_a, samples, dspu::bs::DBFS_TO_LUFS_SHIFT_GAIN);
+            c_max                           = dsp::max(tmp_a, samples);
+            m->vValues[MTR_MLUFS]           = lsp_max(m->vValues[MTR_MLUFS], c_max);
+
+            // Compute Short-term LUFS value
+            m->sSLufs.bind(0, NULL, a, 0);
+            m->sSLufs.bind(1, NULL, b, 0);
+            m->sSLufs.process(NULL, samples, dspu::bs::DBFS_TO_LUFS_SHIFT_GAIN);
+            c_max                           = dsp::max(tmp_a, samples);
+            m->vValues[MTR_SLUFS]           = lsp_max(m->vValues[MTR_SLUFS], c_max);
+
+            // Compute Long-term LUFS value
+            m->sLLufs.bind(0, a);
+            m->sLLufs.bind(1, b);
+            m->sLLufs.process(NULL, samples, dspu::bs::DBFS_TO_LUFS_SHIFT_GAIN);
+            c_max                           = m->sLLufs.loudness();
+            m->vValues[MTR_LLUFS]           = lsp_max(m->vValues[MTR_LLUFS], c_max);
+
+            // Compute Integrated LUFS value
+            m->sILufs.bind(0, a);
+            m->sILufs.bind(1, b);
+            m->sILufs.process(NULL, samples, dspu::bs::DBFS_TO_LUFS_SHIFT_GAIN);
+            c_max                           = m->sILufs.loudness();
+            m->vValues[MTR_ILUFS]           = lsp_max(m->vValues[MTR_ILUFS], c_max);
+
             // Mid/Side balance
-            dsp::lr_to_ms(vBuffer[0], vBuffer[1], a, b, samples);
-            m->sMSBalance.process(vBuffer[0], vBuffer[0], vBuffer[1], samples);
-            dsp::minmax(vBuffer[0], samples, &c_min, &c_max);
+            dsp::lr_to_ms(tmp_a, tmp_b, a, b, samples);
+            m->sMSBalance.process(tmp_a, tmp_a, tmp_b, samples);
+            dsp::minmax(tmp_a, samples, &c_min, &c_max);
             c_max                           = lsp_max(c_min, c_max);
             m->vValues[MTR_MSBALANCE]       = lsp_max(m->vValues[MTR_MSBALANCE], c_max);
         }

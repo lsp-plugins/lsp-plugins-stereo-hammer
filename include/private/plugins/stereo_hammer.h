@@ -83,6 +83,10 @@ namespace lsp
                     MTR_CORRELATION,
                     MTR_PANORAMA,
                     MTR_MSBALANCE,
+                    MTR_MLUFS,
+                    MTR_SLUFS,
+                    MTR_LLUFS,
+                    MTR_ILUFS,
 
                     MTR_TOTAL,
                 };
@@ -146,6 +150,10 @@ namespace lsp
                     dspu::Correlometer  sCorr;              // Correlometer
                     dspu::Panometer     sPanometer;         // Panometer
                     dspu::Panometer     sMSBalance;         // Mid/Side balance
+                    dspu::LoudnessMeter sMLufs;             // Momentary LUFS meter
+                    dspu::LoudnessMeter sSLufs;             // Short-term LUFS meter
+                    dspu::ILUFSMeter    sLLufs;             // Long-term LUFS meter
+                    dspu::ILUFSMeter    sILufs;             // Integrated loudness meter for an infinite period
 
                     plug::IPort        *vPorts[MTR_TOTAL];  // Metering pots
                 } meters_t;
@@ -180,10 +188,6 @@ namespace lsp
                 stage_t             sLRProc;            // Left/Right processing stage
                 stage_t             sMSProc;            // Mid/Side processing stage
                 meters_t            vMeters[MTRP_TOTAL];// Different meters
-                dspu::LoudnessMeter sMLUFSMeter;        // Momentary LUFS meter
-                dspu::LoudnessMeter sSLUFSMeter;        // Short-term LUFS meter
-                dspu::ILUFSMeter    sLLUFSMeter;        // Long-term LUFS meter
-                dspu::ILUFSMeter    sILUFSMeter;        // Integrated loudness meter for an infinite period
                 dspu::Panometer     sMsBalance;         // Mid/Side balance
 
                 float              *vBuffer[2];         // Temporary buffer for audio processing
@@ -203,10 +207,8 @@ namespace lsp
                 plug::IPort        *pPeak;              // Peak meter outputs
                 plug::IPort        *pTruePeak;          // True peak meter outputs
                 plug::IPort        *pRMS;               // RMS meter
-                plug::IPort        *pMLufs;             // Momentary LUFS meter
-                plug::IPort        *pSLufs;             // Short-term LUFS meter
-                plug::IPort        *pLLufs;             // Long-term LUFS meter
-                plug::IPort        *pILufs;             // Integrated LUFS meter
+                plug::IPort        *pResetLLufs;        // Reset Long-term LUFS meter
+                plug::IPort        *pResetILufs;        // Reset Integrated LUFS meter
 
                 uint8_t            *pData;              // Allocated data
 
