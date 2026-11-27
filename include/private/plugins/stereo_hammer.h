@@ -171,6 +171,9 @@ namespace lsp
                     dspu::TruePeakMeter sTPMeter;           // True peak meter
                     dspu::PeakMeter     sPKMeter;           // Peak meter
 
+                    float               fLevelIn;           // Input level
+                    float               fLevelOut;          // Output level
+
                     float              *vIn;                // Input buffer
                     float              *vOut;               // Output buffer
 

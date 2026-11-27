@@ -80,6 +80,9 @@ namespace lsp
                 channel_t * const c     = &vChannels[i];
                 c->sBypass.construct();
 
+                c->fLevelIn             = GAIN_AMP_M_INF_DB;
+                c->fLevelOut            = GAIN_AMP_M_INF_DB;
+
                 c->vIn                  = NULL;
                 c->vOut                 = NULL;
                 c->vData                = NULL;
@@ -241,6 +244,9 @@ namespace lsp
             for (size_t i=0; i<MTRP_TOTAL; ++i)
             {
                 meters_t * const m  = &vMeters[i];
+
+                for (size_t i=0; i<MTR_TOTAL; ++i)
+                    m->vValues[i]       = 0.0f;
 
                 if (m->sMLufs.init(2, dspu::bs::LUFS_MOMENTARY_PERIOD) != STATUS_OK)
                     return;
@@ -845,19 +851,26 @@ namespace lsp
             sMSProc.vMeasure[0]     = GAIN_AMP_M_INF_DB;
             sMSProc.vMeasure[1]     = GAIN_AMP_M_INF_DB;
 
+            for (size_t i=0; i<2; ++i)
+            {
+                channel_t * const c             = &vChannels[i];
+                c->fLevelIn                     = GAIN_AMP_M_INF_DB;
+                c->fLevelOut                    = GAIN_AMP_M_INF_DB;
+            }
+
             for (size_t i=0; i<MTRP_TOTAL; ++i)
             {
                 meters_t * const m              = &vMeters[i];
 
                 m->vValues[MTR_CORRELATION]     = 0.0f;
-                m->vValues[MTR_PANORAMA]        = 0.5f;
+                m->vValues[MTR_PANORAMA]        = 0.0f;
                 m->vValues[MTR_MSBALANCE]       = 0.0f;
-                m->vValues[MTR_MLUFS]           = 0.0f;
-                m->vValues[MTR_SLUFS]           = 0.0f;
-                m->vValues[MTR_LLUFS]           = 0.0f;
-                m->vValues[MTR_ILUFS]           = 0.0f;
-                m->vValues[MTR_RMS]             = 0.0f;
-                m->vValues[MTR_TRUE_PEAK]       = 0.0f;
+                m->vValues[MTR_MLUFS]           = GAIN_AMP_M_INF_DB;
+                m->vValues[MTR_SLUFS]           = GAIN_AMP_M_INF_DB;
+                m->vValues[MTR_LLUFS]           = GAIN_AMP_M_INF_DB;
+                m->vValues[MTR_ILUFS]           = GAIN_AMP_M_INF_DB;
+                m->vValues[MTR_RMS]             = GAIN_AMP_M_INF_DB;
+                m->vValues[MTR_TRUE_PEAK]       = GAIN_AMP_M_INF_DB;
             }
         }
 
@@ -874,6 +887,14 @@ namespace lsp
 
             sMSProc.pMeasureLvl[0]->set_value(sMSProc.vMeasure[0]);
             sMSProc.pMeasureLvl[1]->set_value(sMSProc.vMeasure[1]);
+
+            for (size_t i=0; i<2; ++i)
+            {
+                channel_t * const c             = &vChannels[i];
+
+                c->pLevelIn->set_value(c->fLevelIn);
+                c->pLevelOut->set_value(c->fLevelOut);
+            }
 
             for (size_t i=0; i<MTRP_TOTAL; ++i)
             {
@@ -1117,10 +1138,10 @@ namespace lsp
             const float * vin[2];
             vin[0]                          = a;
             vin[1]                          = b;
+            float c_min                     = 0;
+            float c_max                     = 0;
 
             // Correlation
-            float c_min                     = 0.0f;
-            float c_max                     = 0.0f;
             m->sCorr.process(tmp_a, a, b, samples);
             dsp::minmax(tmp_a, samples, &c_min, &c_max);
             c_max                           = sign_max(c_min, c_max);
@@ -1195,7 +1216,14 @@ namespace lsp
                 ins[1]              = vChannels[1].vIn;
 
                 // Measure correlation of input signal
-                process_meters(&vMeters[MTRP_IN], ins[0], ins[1], to_do);
+                {
+                    const float in_left     = dsp::abs_max(ins[0], to_do);
+                    const float in_right    = dsp::abs_max(ins[1], to_do);
+                    vChannels[0].fLevelIn   = lsp_max(vChannels[0].fLevelIn, in_left);
+                    vChannels[1].fLevelIn   = lsp_max(vChannels[1].fLevelIn, in_right);
+
+                    process_meters(&vMeters[MTRP_IN], ins[0], ins[1], to_do);
+                }
 
                 // Apply pre-clipping
                 outs[0]             = vChannels[0].vData;
@@ -1230,10 +1258,19 @@ namespace lsp
                 process_clipper(&sOutClip, outs, outs, offset, samples, to_do);
 
                 // Apply goniometer and output meters
-                ins[0]              = vChannels[0].vIn;
-                ins[1]              = vChannels[1].vIn;
-                process_goniometer(ins, outs, to_do);
-                process_meters(&vMeters[MTRP_OUT], outs[0], outs[1], to_do);
+                {
+                    ins[0]              = vChannels[0].vIn;
+                    ins[1]              = vChannels[1].vIn;
+
+                    process_goniometer(ins, outs, to_do);
+
+                    const float out_left    = dsp::abs_max(outs[0], to_do);
+                    const float out_right   = dsp::abs_max(outs[1], to_do);
+                    vChannels[0].fLevelOut  = lsp_max(vChannels[0].fLevelOut, out_left);
+                    vChannels[1].fLevelOut  = lsp_max(vChannels[1].fLevelOut, out_right);
+
+                    process_meters(&vMeters[MTRP_OUT], outs[0], outs[1], to_do);
+                }
 
                 // Apply monitoring setup
                 apply_monitoring(outs, to_do);
