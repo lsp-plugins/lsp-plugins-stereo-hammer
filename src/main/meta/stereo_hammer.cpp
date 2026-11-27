@@ -176,9 +176,10 @@ namespace lsp
             METER("o_llufs", "Output Long-Term LUFS meter", U_GAIN_AMP, stereo_hammer_metadata::LOUD_METER),
             METER("i_ilufs", "Input Integrated LUFS meter", U_GAIN_AMP, stereo_hammer_metadata::LOUD_METER),
             METER("o_ilufs", "Output Integrated LUFS meter", U_GAIN_AMP, stereo_hammer_metadata::LOUD_METER),
-
-            METER("tp", "True Peak meter", U_GAIN_AMP, stereo_hammer_metadata::LOUD_METER),
-            METER("rms", "RMS meter", U_GAIN_AMP, stereo_hammer_metadata::LOUD_METER),
+            METER("i_rms", "Input RMS meter", U_GAIN_AMP, stereo_hammer_metadata::LOUD_METER),
+            METER("o_rms", "Output RMS meter", U_GAIN_AMP, stereo_hammer_metadata::LOUD_METER),
+            METER("i_tp", "Input True Peak meter", U_GAIN_AMP, stereo_hammer_metadata::LOUD_METER),
+            METER("o_tp", "Output True Peak meter", U_GAIN_AMP, stereo_hammer_metadata::LOUD_METER),
 
             METER("ilm_l", "Input level meter left", U_GAIN_AMP, stereo_hammer_metadata::LOUD_METER),
             METER("ilm_r", "Input level meter right", U_GAIN_AMP, stereo_hammer_metadata::LOUD_METER),

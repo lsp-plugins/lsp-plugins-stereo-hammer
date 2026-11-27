@@ -36,6 +36,8 @@ namespace lsp
             static constexpr size_t GONIO_REFRESH_RATE          = 20;
             static constexpr float  CORR_PERIOD                 = 100.0f;
             static constexpr float  LLUFS_TIME                  = 20.0f;                // 20 seconds for long-term LUFS
+            static constexpr float  PEAK_HOLD_TIME              = 5000.0f;              // 5 seconds hold time for peaks
+            static constexpr float  PEAK_RELEASE_TIME           = 200.0f;               // 200 milliseconds release time for peaks
 
             static constexpr float  DELAY_SHIFT_MIN             = -50.0f;               // Min delay shift between channels
             static constexpr float  DELAY_SHIFT_MAX             = 50.0f;                // Max delay shift between channels

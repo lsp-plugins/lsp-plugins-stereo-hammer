@@ -116,10 +116,6 @@ namespace lsp
 
             pGonioScale         = NULL;
             pGoniometer         = NULL;
-            pMSBalance          = NULL;
-            pPeak               = NULL;
-            pTruePeak           = NULL;
-            pRMS                = NULL;
             pResetLLufs         = NULL;
             pResetILufs         = NULL;
 
@@ -245,6 +241,7 @@ namespace lsp
             for (size_t i=0; i<MTRP_TOTAL; ++i)
             {
                 meters_t * const m  = &vMeters[i];
+
                 if (m->sMLufs.init(2, dspu::bs::LUFS_MOMENTARY_PERIOD) != STATUS_OK)
                     return;
                 if (m->sSLufs.init(2, dspu::bs::LUFS_SHORT_TERM_PERIOD) != STATUS_OK)
@@ -253,6 +250,14 @@ namespace lsp
                     return;
                 if (m->sILufs.init(2, 0.0f, dspu::bs::LUFS_MOMENTARY_PERIOD) != STATUS_OK)
                     return;
+                if (!m->sRMSMeter.init(2, dspu::bs::LUFS_MEASURE_PERIOD_MS))
+                    return;
+                if (!m->sTPMeter[0].init())
+                    return;
+                if (!m->sTPMeter[1].init())
+                    return;
+
+                m->sTPPeak.set_time(meta::stereo_hammer_metadata::PEAK_HOLD_TIME, meta::stereo_hammer_metadata::PEAK_RELEASE_TIME);
 
                 m->sMLufs.set_period(dspu::bs::LUFS_MOMENTARY_PERIOD);
                 m->sMLufs.set_weighting(dspu::bs::WEIGHT_K);
@@ -334,8 +339,10 @@ namespace lsp
                 BIND_PORT(vMeters[i].vPorts[MTR_LLUFS]);
             for (size_t i=0; i<MTRP_TOTAL; ++i)
                 BIND_PORT(vMeters[i].vPorts[MTR_ILUFS]);
-            BIND_PORT(pTruePeak);
-            BIND_PORT(pRMS);
+            for (size_t i=0; i<MTRP_TOTAL; ++i)
+                BIND_PORT(vMeters[i].vPorts[MTR_RMS]);
+            for (size_t i=0; i<MTRP_TOTAL; ++i)
+                BIND_PORT(vMeters[i].vPorts[MTR_TRUE_PEAK]);
 
             for (size_t i=0; i<2; ++i)
                 BIND_PORT(vChannels[i].pLevelIn);
@@ -443,6 +450,12 @@ namespace lsp
                 m->sSLufs.set_sample_rate(sr);
                 m->sLLufs.set_sample_rate(sr);
                 m->sILufs.set_sample_rate(sr);
+
+                // RMS and Peak meters
+                m->sRMSMeter.set_sample_rate(sr);
+                m->sTPMeter[0].set_sample_rate(sr);
+                m->sTPMeter[1].set_sample_rate(sr);
+                m->sTPPeak.set_sample_rate(sr);
             }
 
             // Update sample rate for the bypass processors
@@ -843,6 +856,8 @@ namespace lsp
                 m->vValues[MTR_SLUFS]           = 0.0f;
                 m->vValues[MTR_LLUFS]           = 0.0f;
                 m->vValues[MTR_ILUFS]           = 0.0f;
+                m->vValues[MTR_RMS]             = 0.0f;
+                m->vValues[MTR_TRUE_PEAK]       = 0.0f;
             }
         }
 
@@ -871,6 +886,8 @@ namespace lsp
                 m->vPorts[MTR_SLUFS]->set_value(m->vValues[MTR_SLUFS]);
                 m->vPorts[MTR_LLUFS]->set_value(m->vValues[MTR_LLUFS]);
                 m->vPorts[MTR_ILUFS]->set_value(m->vValues[MTR_ILUFS]);
+                m->vPorts[MTR_RMS]->set_value(m->vValues[MTR_RMS]);
+                m->vPorts[MTR_TRUE_PEAK]->set_value(m->vValues[MTR_TRUE_PEAK]);
             }
         }
 
@@ -1097,6 +1114,9 @@ namespace lsp
         {
             float * const tmp_a             = vBuffer[0];
             float * const tmp_b             = vBuffer[1];
+            const float * vin[2];
+            vin[0]                          = a;
+            vin[1]                          = b;
 
             // Correlation
             float c_min                     = 0.0f;
@@ -1146,6 +1166,18 @@ namespace lsp
             dsp::minmax(tmp_a, samples, &c_min, &c_max);
             c_max                           = lsp_max(c_min, c_max);
             m->vValues[MTR_MSBALANCE]       = lsp_max(m->vValues[MTR_MSBALANCE], c_max);
+
+            // Compute RMS values
+            m->sRMSMeter.process(tmp_a, vin, samples);
+            c_max                           = dsp::max(tmp_a, samples);
+            m->vValues[MTR_RMS]             = lsp_max(m->vValues[MTR_RMS], c_max);
+
+            // Compute true peak values
+            m->sTPMeter[0].process(tmp_a, a, samples);
+            m->sTPMeter[1].process(tmp_b, b, samples);
+            dsp::pamax3(tmp_a, tmp_a, tmp_b, samples);
+            m->sTPPeak.process(tmp_a, samples);
+            m->vValues[MTR_TRUE_PEAK]       = m->sTPPeak.value();
         }
 
         void stereo_hammer::process(size_t samples)

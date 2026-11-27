@@ -353,7 +353,7 @@
 				</cell>
 				
 				<group text="groups.metering" hexpand="true">
-					<grid rows="10" cols="3">
+					<grid rows="13" cols="3">
 						<!-- Row 1 -->
 						<cell cols="3">
 							<label text="labels.chan.correlation" />
@@ -465,10 +465,45 @@
 						
 						<!-- Row 6 -->
 						<cell cols="3">
+							<label text="labels.signal" />
+						</cell>
+						
+						<!-- Row 7: RMS meters -->
+						<label hreduce="true" text="labels.signal.rms" hfill="true" text.halign="-1" pad.t="2" pad.r="1"/>
+						<cell cols="2">
+							<ledmeter hexpand="true" text.visible="true">
+								<ledchannel
+									id="i_rms"
+									min="-72 db" max="12 db" log="true"
+									bg.color="bg_schema" value.color="reference_mix_1" />
+								<ledchannel
+									id="o_rms"
+									min="-72 db" max="12 db" log="true"
+									bg.color="bg_schema" value.color="reference_ref_1" />
+							</ledmeter>
+						</cell>
+						
+						<!-- Row 8: True Peak meters -->
+						<label hreduce="true" text="labels.signal.t_rue_peak" hfill="true" text.halign="-1" pad.t="2" pad.r="1"/>
+						<cell cols="2">
+							<ledmeter hexpand="true" text.visible="true">
+								<ledchannel
+									id="i_tp"
+									min="-72 db" max="12 db" log="true"
+									bg.color="bg_schema" value.color="reference_mix_1" />
+								<ledchannel
+									id="o_tp"
+									min="-72 db" max="12 db" log="true"
+									bg.color="bg_schema" value.color="reference_ref_1" />
+							</ledmeter>
+						</cell>
+						
+						<!-- Row 9 -->
+						<cell cols="3">
 							<label text="labels.loudness" />
 						</cell>
 						
-						<!-- Row 7: M-lufs meters -->
+						<!-- Row 10: M-lufs meters -->
 						<label hreduce="true" text="labels.loudness.m_lufs" hfill="true" text.halign="-1" pad.t="2" pad.r="1"/>
 						<cell cols="2">
 							<ledmeter hexpand="true" text.visible="true">
@@ -483,7 +518,7 @@
 							</ledmeter>
 						</cell>
 						
-						<!-- Row 8: S-lufs meters -->
+						<!-- Row 11: S-lufs meters -->
 						<label hreduce="true" text="labels.loudness.s_lufs" hfill="true" text.halign="-1" pad.t="2" pad.r="1"/>
 						<cell cols="2">
 							<ledmeter hexpand="true" text.visible="true">
@@ -498,7 +533,7 @@
 							</ledmeter>
 						</cell>
 						
-						<!-- Row 9: L-lufs meters -->
+						<!-- Row 12: L-lufs meters -->
 						<button hreduce="true" id="r_llufs" text="labels.loudness.l_lufs" />
 						<cell cols="2">
 							<ledmeter hexpand="true" text.visible="true">
@@ -513,7 +548,7 @@
 							</ledmeter>
 						</cell>
 						
-						<!-- Row 10: I-lufs meters -->
+						<!-- Row 13: I-lufs meters -->
 						<button hreduce="true" id="r_ilufs" text="labels.loudness.i_lufs" />
 						<cell cols="2">
 							<ledmeter hexpand="true" text.visible="true">

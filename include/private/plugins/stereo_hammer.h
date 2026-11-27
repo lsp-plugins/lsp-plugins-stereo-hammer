@@ -31,6 +31,7 @@
 #include <lsp-plug.in/dsp-units/ctl/Bypass.h>
 #include <lsp-plug.in/dsp-units/misc/sigmoid.h>
 #include <lsp-plug.in/dsp-units/util/Delay.h>
+#include <lsp-plug.in/dsp-units/util/Sidechain.h>
 #include <lsp-plug.in/plug-fw/plug.h>
 #include <private/meta/stereo_hammer.h>
 
@@ -87,6 +88,8 @@ namespace lsp
                     MTR_SLUFS,
                     MTR_LLUFS,
                     MTR_ILUFS,
+                    MTR_RMS,
+                    MTR_TRUE_PEAK,
 
                     MTR_TOTAL,
                 };
@@ -154,6 +157,9 @@ namespace lsp
                     dspu::LoudnessMeter sSLufs;             // Short-term LUFS meter
                     dspu::ILUFSMeter    sLLufs;             // Long-term LUFS meter
                     dspu::ILUFSMeter    sILufs;             // Integrated loudness meter for an infinite period
+                    dspu::Sidechain     sRMSMeter;          // RMS meter
+                    dspu::TruePeakMeter sTPMeter[2];        // True Peak meters
+                    dspu::PeakMeter     sTPPeak;            // True Peak peak meter
 
                     plug::IPort        *vPorts[MTR_TOTAL];  // Metering pots
                 } meters_t;
@@ -188,7 +194,6 @@ namespace lsp
                 stage_t             sLRProc;            // Left/Right processing stage
                 stage_t             sMSProc;            // Mid/Side processing stage
                 meters_t            vMeters[MTRP_TOTAL];// Different meters
-                dspu::Panometer     sMsBalance;         // Mid/Side balance
 
                 float              *vBuffer[2];         // Temporary buffer for audio processing
                 float              *vRamp[2];           // Ramping buffer
@@ -203,10 +208,6 @@ namespace lsp
 
                 plug::IPort        *pGonioScale;        // Goniometer scaling
                 plug::IPort        *pGoniometer;        // Goniometer data
-                plug::IPort        *pMSBalance;         // Mid/Side balance output
-                plug::IPort        *pPeak;              // Peak meter outputs
-                plug::IPort        *pTruePeak;          // True peak meter outputs
-                plug::IPort        *pRMS;               // RMS meter
                 plug::IPort        *pResetLLufs;        // Reset Long-term LUFS meter
                 plug::IPort        *pResetILufs;        // Reset Integrated LUFS meter
 
