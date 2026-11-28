@@ -354,7 +354,7 @@
 												<void hexpand="true"/>
 												<value id="goniohs" sline="true"/>
 											</hbox>
-											<fader id="goniohs" angle="0" hfill="true" pad="0"/>
+											<fader ui:tag="100" id="goniohs" angle="0" hfill="true" pad="0" step="1" astep="1" dstep="1" />
 										</vbox>
 										<vbox vreduce="true" pad.b="2" width="120">
 											<hbox pad.h="2">
