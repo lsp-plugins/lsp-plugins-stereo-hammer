@@ -97,7 +97,9 @@ namespace lsp
                 typedef struct clipper_t
                 {
                     dspu::sigmoid::function_t   hFunc;      // Sigmoid function
-                    float                       fThresh;    // Threshold
+                    float                       fThreshold; // Threshold
+                    float                       fReduce;    // Reduction
+                    float                       fKnee;      // Knee
                     float                       fScaling;   // Scaling factor
                     float                       fGainOld;   // Gain old
                     float                       fGainNew;   // Gain new
@@ -105,6 +107,7 @@ namespace lsp
 
                     plug::IPort                *pGain;      // Gain port
                     plug::IPort                *pFunc;      // Function port
+                    plug::IPort                *pThreshold; // Threshold port
                     plug::IPort                *pKnee;      // Knee port
                     plug::IPort                *pClip[2];   // Clipping meters
                 } clipper_t;

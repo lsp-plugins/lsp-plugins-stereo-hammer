@@ -2,15 +2,17 @@
 	<grid rows="4" cols="2" spacing="4" transpose="true">
 		<!-- Column 1 -->
 		<group text="groups.input">
-			<grid rows="3" cols="3">
+			<grid rows="3" cols="4">
 				<!-- Row 1 -->
 				<label text="labels.gain" />
 				<label text="labels.signal.clipping" />
+				<label text="labels.threshold" />
 				<label text="labels.knee" />
 				
 				<!-- Row 2 -->
 				<knob id="g_in" />
 				<combo id="in_cf" />
+				<knob id="in_cth" />
 				<knob id="in_kn" />
 				
 				<!-- Row 3 -->
@@ -19,6 +21,7 @@
 					<ledchannel id="in_cml" min="-36 db" max="0 db" log="true" type="peak" balance="0 db" balance.visibility="true" value.color="blue"/>
 					<ledchannel id="in_cmr" min="-36 db" max="0 db" log="true" type="peak" balance="0 db" balance.visibility="true" value.color="blue"/>
 				</ledmeter>
+				<value id="in_cth" />
 				<value id="in_kn" />
 			</grid>
 		</group>
@@ -238,15 +241,17 @@
 		</group>
 		
 		<group text="groups.output">
-			<grid rows="3" cols="3">
+			<grid rows="3" cols="4">
 				<!-- Row 1 -->
 				<label text="labels.gain" />
 				<label text="labels.signal.clipping" />
+				<label text="labels.threshold" />
 				<label text="labels.knee" />
 				
 				<!-- Row 2 -->
 				<knob id="g_out" />
 				<combo id="out_cf" />
+				<knob id="out_cth" />
 				<knob id="out_kn" />
 				
 				<!-- Row 3 -->
@@ -255,6 +260,7 @@
 					<ledchannel id="out_cml" min="-36 db" max="0 db" log="true" type="peak" balance="0 db" balance.visibility="true" value.color="blue"/>
 					<ledchannel id="out_cmr" min="-36 db" max="0 db" log="true" type="peak" balance="0 db" balance.visibility="true" value.color="blue"/>
 				</ledmeter>
+				<value id="out_cth" />
 				<value id="out_kn" />
 			</grid>
 		</group>
@@ -343,8 +349,8 @@
 		
 								<cell cols="2">
 									<hbox>
-										<button id="gon_in" text="labels.chan.in" color="reference_ref_1" />
-										<button id="gon_out" text="labels.chan.out" color="reference_mix_1" />
+										<button id="gon_in" text="labels.chan.in" ui:inject="Button_ref" />
+										<button id="gon_out" text="labels.chan.out" ui:inject="Button_mix" />
 										
 										<void hexpand="true" />
 										
@@ -494,11 +500,11 @@
 								<ledchannel
 									id="i_rms"
 									min="-72 db" max="12 db" log="true"
-									bg.color="bg_schema" value.color="reference_mix_1" />
+									bg.color="bg_schema" value.color="reference_ref_1" />
 								<ledchannel
 									id="o_rms"
 									min="-72 db" max="12 db" log="true"
-									bg.color="bg_schema" value.color="reference_ref_1" />
+									bg.color="bg_schema" value.color="reference_mix_1" />
 							</ledmeter>
 						</cell>
 						
@@ -509,11 +515,11 @@
 								<ledchannel
 									id="i_tp"
 									min="-72 db" max="12 db" log="true"
-									bg.color="bg_schema" value.color="reference_mix_1" />
+									bg.color="bg_schema" value.color="reference_ref_1" />
 								<ledchannel
 									id="o_tp"
 									min="-72 db" max="12 db" log="true"
-									bg.color="bg_schema" value.color="reference_ref_1" />
+									bg.color="bg_schema" value.color="reference_mix_1" />
 							</ledmeter>
 						</cell>
 						
@@ -529,11 +535,11 @@
 								<ledchannel
 									id="i_mlufs"
 									min="-36 db" max="12 db" log="true"
-									bg.color="bg_schema" value.color="reference_mix_1" />
+									bg.color="bg_schema" value.color="reference_ref_1" />
 								<ledchannel
 									id="o_mlufs"
 									min="-36 db" max="12 db" log="true"
-									bg.color="bg_schema" value.color="reference_ref_1" />
+									bg.color="bg_schema" value.color="reference_mix_1" />
 							</ledmeter>
 						</cell>
 						
@@ -544,11 +550,11 @@
 								<ledchannel
 									id="i_slufs"
 									min="-36 db" max="12 db" log="true"
-									bg.color="bg_schema" value.color="reference_mix_1" />
+									bg.color="bg_schema" value.color="reference_ref_1" />
 								<ledchannel
 									id="o_slufs"
 									min="-36 db" max="12 db" log="true"
-									bg.color="bg_schema" value.color="reference_ref_1" />
+									bg.color="bg_schema" value.color="reference_mix_1" />
 							</ledmeter>
 						</cell>
 						
@@ -559,11 +565,11 @@
 								<ledchannel
 									id="i_llufs"
 									min="-36 db" max="12 db" log="true"
-									bg.color="bg_schema" value.color="reference_mix_1" />
+									bg.color="bg_schema" value.color="reference_ref_1" />
 								<ledchannel
 									id="o_llufs"
 									min="-36 db" max="12 db" log="true"
-									bg.color="bg_schema" value.color="reference_ref_1" />
+									bg.color="bg_schema" value.color="reference_mix_1" />
 							</ledmeter>
 						</cell>
 						
@@ -574,11 +580,11 @@
 								<ledchannel
 									id="i_ilufs"
 									min="-36 db" max="12 db" log="true"
-									bg.color="bg_schema" value.color="reference_mix_1" />
+									bg.color="bg_schema" value.color="reference_ref_1" />
 								<ledchannel
 									id="o_ilufs"
 									min="-36 db" max="12 db" log="true"
-									bg.color="bg_schema" value.color="reference_ref_1" />
+									bg.color="bg_schema" value.color="reference_mix_1" />
 							</ledmeter>
 						</cell>
 					</grid>

@@ -84,10 +84,15 @@ namespace lsp
             static constexpr float  LOUD_METER_DFL              = GAIN_AMP_M_INF_DB;    // Loudness meter default
             static constexpr float  LOUD_METER_STEP             = 0.01f;                // Loudness meter step
 
+            static constexpr float  CLIP_KNEE_MIN               = -24.0f;               // Minimum clipping knee
+            static constexpr float  CLIP_KNEE_MAX               = 0.0f;                 // Maximum clipping knee
+            static constexpr float  CLIP_KNEE_DFL               = -3.0f;                // Default clipping knee
+            static constexpr float  CLIP_KNEE_STEP              = 0.05f;                // Clipping knee step
+
             static constexpr float  CLIP_THRESH_MIN             = -72.0f;               // Minimum clipping threshold
             static constexpr float  CLIP_THRESH_MAX             = 0.0f;                 // Maximum clipping threshold
-            static constexpr float  CLIP_THRESH_DFL             = -3.0f;                // Default clipping threshold
-            static constexpr float  CLIP_THRESH_STEP            = 0.05f;                // Clipping step
+            static constexpr float  CLIP_THRESH_DFL             = 0.0f;                 // Default clipping threshold
+            static constexpr float  CLIP_THRESH_STEP            = 0.05f;                // Clipping threshold step
 
         } stereo_hammer_metadata;
 

@@ -183,20 +183,22 @@ namespace lsp
 
         void stereo_hammer::construct_clipper(clipper_t *clip)
         {
-            clip->pFunc     = NULL;
-            clip->fThresh   = GAIN_AMP_M_3_DB;
-            clip->fScaling  = 0.0f;
-            clip->fGainOld  = GAIN_AMP_0_DB;
-            clip->fGainNew  = GAIN_AMP_0_DB;
+            clip->pFunc         = NULL;
+            clip->fThreshold    = GAIN_AMP_0_DB;
+            clip->fKnee         = GAIN_AMP_M_3_DB;
+            clip->fScaling      = 0.0f;
+            clip->fGainOld      = GAIN_AMP_0_DB;
+            clip->fGainNew      = GAIN_AMP_0_DB;
 
-            clip->fLevel[0] = GAIN_AMP_M_INF_DB;
-            clip->fLevel[1] = GAIN_AMP_M_INF_DB;
+            clip->fLevel[0]     = GAIN_AMP_M_INF_DB;
+            clip->fLevel[1]     = GAIN_AMP_M_INF_DB;
 
-            clip->pGain     = NULL;
-            clip->pFunc     = NULL;
-            clip->pKnee     = NULL;
-            clip->pClip[0]  = NULL;
-            clip->pClip[1]  = NULL;
+            clip->pGain         = NULL;
+            clip->pFunc         = NULL;
+            clip->pThreshold    = NULL;
+            clip->pKnee         = NULL;
+            clip->pClip[0]      = NULL;
+            clip->pClip[1]      = NULL;
         }
 
         stereo_hammer::~stereo_hammer()
@@ -389,6 +391,7 @@ namespace lsp
         {
             BIND_PORT(clip->pGain);
             BIND_PORT(clip->pFunc);
+            BIND_PORT(clip->pThreshold);
             BIND_PORT(clip->pKnee);
             BIND_PORT(clip->pClip[0]);
             BIND_PORT(clip->pClip[1]);
@@ -537,12 +540,15 @@ namespace lsp
 
         void stereo_hammer::update_clip_settings(clipper_t *clip)
         {
-            const float thresh          = dspu::db_to_gain(clip->pKnee->value());
-            const float knee            = GAIN_AMP_0_DB - thresh;
+            const float reduce          = dspu::db_to_gain(clip->pThreshold->value());
+            const float knee            = dspu::db_to_gain(clip->pKnee->value());
+            const float non_knee        = GAIN_AMP_0_DB - knee;
 
             clip->fGainNew              = clip->pGain->value();
-            clip->fThresh               = thresh;
-            clip->fScaling              = 1.0f / knee;
+            clip->fThreshold            = 1.0f / reduce;
+            clip->fReduce               = reduce;
+            clip->fKnee                 = knee;
+            clip->fScaling              = 1.0f / non_knee;
             clip->hFunc                 = vSigmoidFunctions[size_t(clip->pFunc->value())];
         }
 
@@ -984,13 +990,15 @@ namespace lsp
 
         float stereo_hammer::clip_reduction(clipper_t *clip, float sample)
         {
-            const float threshold   = clip->fThresh;
-            const float knee        = GAIN_AMP_0_DB - threshold;
-            float s = sample;
-            if (s > threshold)
+            const float thresh      = clip->fThreshold;
+            const float reduce      = clip->fReduce;
+            const float knee        = clip->fKnee;
+            const float non_knee    = GAIN_AMP_0_DB - knee;
+            float s                 = sample * thresh;
+            if (s > knee)
             {
-                s               = (s - threshold) * clip->fScaling;
-                return (clip->hFunc(s) * knee + threshold) / sample;
+                s                       = (s - knee) * clip->fScaling;
+                return (clip->hFunc(s) * non_knee + knee) * reduce / sample;
             }
 
             return GAIN_AMP_0_DB;
@@ -998,26 +1006,29 @@ namespace lsp
 
         void stereo_hammer::clip_channel(clipper_t *clip, float *out, const float *in, size_t samples)
         {
-            const float threshold   = clip->fThresh;
-            const float knee        = GAIN_AMP_0_DB - threshold;
+            const float thresh      = clip->fThreshold;
+            const float reduce      = clip->fReduce;
+            const float knee        = clip->fKnee;
+            const float non_knee    = GAIN_AMP_0_DB - knee;
             const float scaling     = clip->fScaling;
             const dspu::sigmoid::function_t func = clip->hFunc;
 
             for (size_t i=0; i<samples; ++i)
             {
-                float s             = in[i];
-                if (s > threshold)
+                const float sample      = in[i];
+                float s                 = sample * thresh;
+                if (s > knee)
                 {
-                    s               = (s - threshold) * scaling;
-                    out[i]          = func(s) * knee + threshold;
+                    s                       = (s - knee) * scaling;
+                    out[i]                  = (func(s) * non_knee + knee) * reduce;
                 }
-                else if (s < -threshold)
+                else if (s < -knee)
                 {
-                    s               = (s + threshold) * scaling;
-                    out[i]          = func(s) * knee - threshold;
+                    s                       = (s + knee) * scaling;
+                    out[i]                  = (func(s) * non_knee - knee) * reduce;
                 }
                 else
-                    out[i]          = s;
+                    out[i]                  = sample;
             }
         }
 

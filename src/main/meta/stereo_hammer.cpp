@@ -102,7 +102,8 @@ namespace lsp
             // Input
             IN_GAIN,
             COMBO("in_cf", "Input clipping function", "Clip In", 0, clipping_functions),
-            CONTROL("in_kn", "Input clipping knee", "Knee In", U_DB, stereo_hammer_metadata::CLIP_THRESH),
+            CONTROL("in_cth", "Input clipping threshold", "Thresh In", U_DB, stereo_hammer_metadata::CLIP_THRESH),
+            CONTROL("in_kn", "Input clipping knee", "Knee In", U_DB, stereo_hammer_metadata::CLIP_KNEE),
             METER_OUT_GAIN("in_cml", "Input clipping meter left", GAIN_AMP_0_DB),
             METER_OUT_GAIN("in_cmr", "Input clipping meter right", GAIN_AMP_0_DB),
 
@@ -151,7 +152,8 @@ namespace lsp
             // Output
             OUT_GAIN,
             COMBO("out_cf", "Output clipping function", "Clip Out", 0, clipping_functions),
-            CONTROL("out_kn", "Output clipping knee", "Knee Out", U_DB, stereo_hammer_metadata::CLIP_THRESH),
+            CONTROL("out_cth", "Output clipping threshold", "Thresh Out", U_DB, stereo_hammer_metadata::CLIP_THRESH),
+            CONTROL("out_kn", "Output clipping knee", "Knee Out", U_DB, stereo_hammer_metadata::CLIP_KNEE),
             METER_OUT_GAIN("out_cml", "Output clipping meter left", GAIN_AMP_0_DB),
             METER_OUT_GAIN("out_cmr", "Output clipping meter right", GAIN_AMP_0_DB),
 
