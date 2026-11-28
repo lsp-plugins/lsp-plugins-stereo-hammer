@@ -56,6 +56,13 @@ namespace lsp
                     M_DELAY,
                 };
 
+                enum input_t
+                {
+                    INP_STEREO,
+                    INP_MID_SIDE,
+                    INP_SIDE_MID,
+                };
+
                 enum monitoring_t
                 {
                     MON_STEREO,
@@ -180,6 +187,7 @@ namespace lsp
                     float              *vIn;                // Input buffer
                     float              *vOut;               // Output buffer
 
+                    float              *vConvert;           // Conversion buffer
                     float              *vData;              // Data buffer
                     float              *vTemp[2];           // Temporary buffers
 
@@ -206,9 +214,11 @@ namespace lsp
 
                 uint32_t            nGonioStrobe;       // Counter for strobe signal of goniometer
                 uint32_t            nGonioPeriod;       // Goniometer period
-                uint32_t            nMonitoring;        // Monitoring mode
+                uint8_t             nInMode;            // Input mode
+                uint8_t             nMonitoring;        // Monitoring mode
                 float               fGonioScale;        // Goniometer scale
 
+                plug::IPort        *pInMode;            // Input mode
                 plug::IPort        *pMonitoring;        // Monitoring mode
                 plug::IPort        *pBypass;            // Bypass
 
@@ -249,6 +259,7 @@ namespace lsp
                 bool                process_clipper(clipper_t *clip, float **ins, float **outs, size_t offset, size_t total, size_t samples);
                 void                process_meters(meters_t *m, const float *a, const float *b, size_t samples);
                 float               update_correlation(float value, dspu::Correlometer & corr, const float *a, const float *b, size_t samples);
+                bool                apply_input(float **outs, float **ins, size_t samples);
                 void                apply_monitoring(float **bufs, size_t samples);
 
             public:

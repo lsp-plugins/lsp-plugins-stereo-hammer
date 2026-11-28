@@ -85,6 +85,7 @@ namespace lsp
 
                 c->vIn                  = NULL;
                 c->vOut                 = NULL;
+                c->vConvert             = NULL;
                 c->vData                = NULL;
                 c->vTemp[0]             = NULL;
                 c->vTemp[1]             = NULL;
@@ -111,10 +112,12 @@ namespace lsp
 
             nGonioStrobe        = 0;
             nGonioPeriod        = 0;
+            nInMode             = INP_STEREO;
             nMonitoring         = MON_STEREO;
             fGonioScale         = GAIN_AMP_0_DB;
 
             pBypass             = NULL;
+            pInMode             = NULL;
             pMonitoring         = NULL;
 
             pGonioScale         = NULL;
@@ -217,6 +220,7 @@ namespace lsp
                 buf_sz * 2 +            // vBuffer
                 buf_sz * 2 +            // vRamp
                 2 * (                   // number of channels
+                    buf_sz +            // channel_t::vConvert
                     buf_sz +            // channel_t::vData
                     2 * buf_sz          // channel_t::vTemp
                 );
@@ -236,6 +240,7 @@ namespace lsp
             {
                 channel_t * const c     = &vChannels[i];
 
+                c->vConvert             = advance_ptr_bytes<float>(ptr, buf_sz);
                 c->vData                = advance_ptr_bytes<float>(ptr, buf_sz);
                 c->vTemp[0]             = advance_ptr_bytes<float>(ptr, buf_sz);
                 c->vTemp[1]             = advance_ptr_bytes<float>(ptr, buf_sz);
@@ -310,6 +315,7 @@ namespace lsp
 
             // Bind bypass
             BIND_PORT(pBypass);
+            BIND_PORT(pInMode);
             BIND_PORT(pMonitoring);
             BIND_PORT(pResetLLufs);
             BIND_PORT(pResetILufs);
@@ -572,7 +578,8 @@ namespace lsp
             // Update goniometer settings
             nGonioPeriod        = dspu::hz_to_samples(fSampleRate, meta::stereo_hammer_metadata::GONIO_REFRESH_RATE);
             fGonioScale         = dspu::db_to_gain(pGonioScale->value());
-            nMonitoring         = uint32_t(pMonitoring->value());
+            nInMode             = uint8_t(pInMode->value());
+            nMonitoring         = uint8_t(pMonitoring->value());
 
             // Update meters
             for (size_t i=0; i<MTRP_TOTAL; ++i)
@@ -1088,6 +1095,23 @@ namespace lsp
             return true;
         }
 
+        bool stereo_hammer::apply_input(float **outs, float **ins, size_t samples)
+        {
+            switch (nInMode)
+            {
+                case INP_STEREO:
+                    break;
+                case INP_MID_SIDE:
+                    dsp::ms_to_lr(outs[0], outs[1], ins[0], ins[1], samples);
+                    return true;
+                case INP_SIDE_MID:
+                    dsp::ms_to_lr(outs[1], outs[0], ins[0], ins[1], samples);
+                    return true;
+            }
+
+            return false;
+        }
+
         void stereo_hammer::apply_monitoring(float **bufs, size_t samples)
         {
             switch (nMonitoring)
@@ -1218,15 +1242,31 @@ namespace lsp
             reset_meters();
 
             // Perform main processing
-            float *ins[2], *outs[2];
+            float *ins[2], *outs[2], *cvt[2];
             for (size_t offset=0; offset<samples;)
             {
                 const size_t to_do  = lsp_min(samples - offset, BUFFER_SIZE);
 
                 ins[0]              = vChannels[0].vIn;
                 ins[1]              = vChannels[1].vIn;
+                outs[0]             = vChannels[0].vData;
+                outs[1]             = vChannels[1].vData;
+                cvt[0]              = vChannels[0].vConvert;
+                cvt[1]              = vChannels[1].vConvert;
 
-                // Measure correlation of input signal
+                // Apply input setup
+                if (apply_input(cvt, ins, to_do))
+                {
+                    ins[0]              = cvt[0];
+                    ins[1]              = cvt[1];
+                }
+                else
+                {
+                    cvt[0]              = ins[0];
+                    cvt[1]              = ins[1];
+                }
+
+                // Perform input metering
                 {
                     const float in_left     = dsp::abs_max(ins[0], to_do);
                     const float in_right    = dsp::abs_max(ins[1], to_do);
@@ -1237,8 +1277,6 @@ namespace lsp
                 }
 
                 // Apply pre-clipping
-                outs[0]             = vChannels[0].vData;
-                outs[1]             = vChannels[1].vData;
                 if (process_clipper(&sInClip, ins, outs, offset, samples, to_do))
                 {
                     ins[0]              = outs[0];
@@ -1270,10 +1308,7 @@ namespace lsp
 
                 // Apply goniometer and output meters
                 {
-                    ins[0]              = vChannels[0].vIn;
-                    ins[1]              = vChannels[1].vIn;
-
-                    process_goniometer(ins, outs, to_do);
+                    process_goniometer(cvt, outs, to_do);
 
                     const float out_left    = dsp::abs_max(outs[0], to_do);
                     const float out_right   = dsp::abs_max(outs[1], to_do);

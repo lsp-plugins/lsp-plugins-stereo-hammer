@@ -2,28 +2,37 @@
 	<grid rows="4" cols="2" spacing="4" transpose="true">
 		<!-- Column 1 -->
 		<group text="groups.input">
-			<grid rows="3" cols="4">
-				<!-- Row 1 -->
-				<label text="labels.gain" />
-				<label text="labels.signal.clipping" />
-				<label text="labels.threshold" />
-				<label text="labels.knee" />
-				
-				<!-- Row 2 -->
-				<knob id="g_in" />
-				<combo id="in_cf" />
-				<knob id="in_cth" />
-				<knob id="in_kn" />
-				
-				<!-- Row 3 -->
-				<value id="g_in" />
-				<ledmeter hexpand="true" height.min="256" angle="0">
-					<ledchannel id="in_cml" min="-36 db" max="0 db" log="true" type="peak" balance="0 db" balance.visibility="true" value.color="blue"/>
-					<ledchannel id="in_cmr" min="-36 db" max="0 db" log="true" type="peak" balance="0 db" balance.visibility="true" value.color="blue"/>
-				</ledmeter>
-				<value id="in_cth" />
-				<value id="in_kn" />
-			</grid>
+			<vbox>
+				<hbox>
+					<label text="labels.input" />
+					<button id="in_mode" text="lists.stereo_hammer.monitoring.stereo" value="0" />
+					<button id="in_mode" text="lists.stereo_hammer.monitoring.mid_side" value="1" />
+					<button id="in_mode" text="lists.stereo_hammer.monitoring.side_mid" value="2" />
+					<void hexpand="true" />
+				</hbox>
+				<grid rows="3" cols="4">
+					<!-- Row 1 -->
+					<label text="labels.gain" />
+					<label text="labels.signal.clipping" />
+					<label text="labels.threshold" />
+					<label text="labels.knee" />
+					
+					<!-- Row 2 -->
+					<knob id="g_in" />
+					<combo id="in_cf" />
+					<knob id="in_cth" />
+					<knob id="in_kn" />
+					
+					<!-- Row 3 -->
+					<value id="g_in" />
+					<ledmeter hexpand="true" height.min="256" angle="0">
+						<ledchannel id="in_cml" min="-36 db" max="0 db" log="true" type="peak" balance="0 db" balance.visibility="true" value.color="blue"/>
+						<ledchannel id="in_cmr" min="-36 db" max="0 db" log="true" type="peak" balance="0 db" balance.visibility="true" value.color="blue"/>
+					</ledmeter>
+					<value id="in_cth" />
+					<value id="in_kn" />
+				</grid>
+			</vbox>
 		</group>
 		
 		<group text="groups.stereo_adjust">

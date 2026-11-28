@@ -42,6 +42,15 @@ namespace lsp
         //-------------------------------------------------------------------------
         // Plugin metadata
 
+        static const port_item_t input_modes[] =
+        {
+            { "Stereo",             "stereo_hammer.monitoring.stereo"       },
+            { "Mid/Side",           "stereo_hammer.monitoring.mid_side"     },
+            { "Side/Mid",           "stereo_hammer.monitoring.side_mid"     },
+
+            { NULL, NULL }
+        };
+
         static const port_item_t clipping_functions[] =
         {
             { "Off",                "sigmoid.off"                           },
@@ -95,6 +104,7 @@ namespace lsp
 
             // Common controls
             BYPASS,
+            COMBO("in_mode", "Input mode", "Input Mode", 0, input_modes),
             COMBO("monitor", "Monitoring mode", "Monitoring", 0, monitoring_selectors),
             TRIGGER("r_llufs", "Reset Long-Term Lufs Meter", "Reset LLUFS"),
             TRIGGER("r_ilufs", "Reset Integrated Lufs Meter", "Reset ILUFS"),
