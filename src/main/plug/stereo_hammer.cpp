@@ -644,7 +644,7 @@ namespace lsp
         void stereo_hammer::update_clip_settings(clipper_t *clip)
         {
             const float reduce          = dspu::db_to_gain(clip->pThreshold->value());
-            const float knee            = dspu::db_to_gain(clip->pKnee->value());
+            const float knee            = lsp_min(dspu::db_to_gain(clip->pKnee->value()), 0.999f);
             const float non_knee        = GAIN_AMP_0_DB - knee;
 
             clip->fGainNew              = clip->pGain->value();
