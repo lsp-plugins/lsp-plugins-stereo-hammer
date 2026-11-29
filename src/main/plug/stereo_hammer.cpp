@@ -37,6 +37,7 @@ namespace lsp
         /* The size of temporary buffer for audio processing */
         static constexpr size_t BUFFER_SIZE             = 0x200;
         static constexpr float TO_RADIANS               = float(M_PI/180.0f);
+        static constexpr size_t EQ_SMOOTH_STEP          = 32;
 
         //---------------------------------------------------------------------
         // Plugin factory
@@ -147,6 +148,9 @@ namespace lsp
             stage->pPan[1]          = NULL;
             stage->pPreBalance      = NULL;
             stage->pRotate          = NULL;
+            stage->pFilterOn        = NULL;
+            stage->pFilterSlope     = NULL;
+            stage->pRotate          = NULL;
             stage->pPostGain[0]     = NULL;
             stage->pPostGain[1]     = NULL;
             stage->pPostInvert[0]   = NULL;
@@ -173,6 +177,8 @@ namespace lsp
             param->fRotate          = 0.0f;
             param->fRotateCos       = 1.0f;
             param->fRotateSin       = 0.0f;
+            param->fFilterFreq      = meta::stereo_hammer_metadata::FILTER_FREQ_DFL;
+            param->nFilterSlope     = FSLOPE_OFF;
         }
 
         void stereo_hammer::construct_meters(meters_t *meters)
@@ -368,6 +374,9 @@ namespace lsp
         {
             stage->sBypass[0].set_bypass(false);
             stage->sBypass[1].set_bypass(false);
+
+            stage->sFilter[0].init(NULL);
+            stage->sFilter[1].init(NULL);
         }
 
         void stereo_hammer::bind_stage(stage_t *stage, size_t & port_id, plug::IPort **ports)
@@ -382,6 +391,9 @@ namespace lsp
             BIND_PORT(stage->pPan[1]);
             BIND_PORT(stage->pPreBalance);
             BIND_PORT(stage->pRotate);
+            BIND_PORT(stage->pFilterOn);
+            BIND_PORT(stage->pFilterSlope);
+            BIND_PORT(stage->pFilterFreq);
             BIND_PORT(stage->pPostGain[0]);
             BIND_PORT(stage->pPostGain[1]);
             BIND_PORT(stage->pPostInvert[0]);
@@ -431,10 +443,20 @@ namespace lsp
             }
         }
 
+        void stereo_hammer::update_stage_sample_rate(stage_t *stage, long sr)
+        {
+            stage->sFilter[0].set_sample_rate(sr);
+            stage->sFilter[1].set_sample_rate(sr);
+        }
+
         void stereo_hammer::update_sample_rate(long sr)
         {
             const size_t max_delay      = dspu::millis_to_samples(sr, meta::stereo_hammer_metadata::DELAY_SHIFT_MAX);
             const size_t corr_period    = dspu::millis_to_samples(sr, meta::stereo_hammer_metadata::CORR_PERIOD);
+
+            // Update sample rate for stage processing
+            update_stage_sample_rate(&sLRProc, sr);
+            update_stage_sample_rate(&sMSProc, sr);
 
             // Configure meters
             for (size_t i=0; i<MTRP_TOTAL; ++i)
@@ -489,7 +511,53 @@ namespace lsp
             }
         }
 
-        void stereo_hammer::update_stage_settings(stage_t *stage)
+        dspu::filter_type_t stereo_hammer::decode_filter_type(uint8_t slope, bool allpass)
+        {
+            switch (slope)
+            {
+                case FSLOPE_OFF:
+                    break;
+                case FSLOPE_6DBO:
+                    return (allpass) ? dspu::FLT_AMPLIFIER : dspu::FLT_BT_RLC_HIPASS;
+                case FSLOPE_12DBO:
+                case FSLOPE_18DBO:
+                    return (allpass) ? dspu::FLT_BT_RLC_ALLPASS : dspu::FLT_BT_RLC_HIPASS;
+                default:
+                    return (allpass) ? dspu::FLT_BT_LRX_ALLPASS : dspu::FLT_BT_LRX_HIPASS;
+            }
+            return dspu::FLT_NONE;
+        }
+
+        uint32_t stereo_hammer::decode_filter_slope(uint32_t slope, bool allpass)
+        {
+            switch (slope)
+            {
+                case FSLOPE_OFF:
+                    return 0;
+                case FSLOPE_6DBO:
+                    return 1;                               // For 6 dB/octave slope should be 1
+                case FSLOPE_12DBO:
+                    return (allpass) ? 1 : 2;
+                case FSLOPE_18DBO:
+                    return (allpass) ? 2 : 3;               // for 18 dB/octave slope should be 3
+                default:
+                    break;
+            }
+
+            return uint32_t(slope - FSLOPE_24DBO + 1);      // For 24 dB/octave slope should be 1
+        }
+
+        float stereo_hammer::decode_filter_gain(uint32_t slope, bool allpass)
+        {
+            return ((allpass) || (slope != FSLOPE_12DBO)) ? GAIN_AMP_0_DB : -GAIN_AMP_0_DB;
+        }
+
+        float stereo_hammer::decode_filter_quality(uint32_t slope)
+        {
+            return (slope == FSLOPE_18DBO) ? 1.0f : 0.0f;
+        }
+
+        void stereo_hammer::update_stage_settings(stage_t *stage, bool mid_side)
         {
             const float bypass          =  stage->pOn->value() < 0.5f;
             const float in_phase        = (stage->pPhase->value() >= 0.5f) ? -1.0f : 1.0f;
@@ -502,6 +570,7 @@ namespace lsp
             const float pre_balance     = stage->pPreBalance->value() * 0.01f;
             const float post_balance    = stage->pPostBalance->value() * 0.01f;
             const float delay           = dspu::millis_to_samples(fSampleRate, stage->pDelayShift->value());
+            const bool filter_on        = stage->pFilterOn->value() >= 0.5f;
 
             stage->nMeasure             = uint8_t(stage->pMeasure->value());
 
@@ -521,6 +590,8 @@ namespace lsp
             np->fDelay[1]               = lsp_max(-delay, 0.0f);
             np->fPreBalance             = pre_balance;
             np->fPostBalance            = post_balance;
+            np->fFilterFreq             = stage->pFilterFreq->value();
+            np->nFilterSlope            = (filter_on) ? uint8_t(stage->pFilterSlope->value()) + 1 : FSLOPE_OFF;
 
             // Detect jumps
             constexpr float rot_range   = meta::stereo_hammer_metadata::ROTATE_MAX - meta::stereo_hammer_metadata::ROTATE_MIN;
@@ -541,6 +612,32 @@ namespace lsp
                 const float angle       = np->fRotate * TO_RADIANS;
                 np->fRotateCos          = cosf(angle);
                 np->fRotateSin          = sinf(angle);
+            }
+
+            // Filter settings changed?
+            if (np->nFilterSlope != op->nFilterSlope)
+            {
+                op->fFilterFreq         = np->fFilterFreq;
+                op->nFilterSlope        = np->nFilterSlope;
+                stage->sFilter[0].clear();
+                stage->sFilter[1].clear();
+
+                dspu::filter_params_t fp;
+                fp.fFreq                = np->fFilterFreq;
+                fp.fFreq2               = np->fFilterFreq;
+                fp.fQuality             = decode_filter_quality(np->nFilterSlope);
+
+                // Filter 0: Left/Mid
+                fp.nType                = decode_filter_type(np->nFilterSlope, mid_side);
+                fp.nSlope               = decode_filter_slope(np->nFilterSlope, mid_side);
+                fp.fGain                = decode_filter_gain(np->nFilterSlope, mid_side);
+                stage->sFilter[0].update(&fp);
+
+                // Filter 1: Right/Side
+                fp.nType                = decode_filter_type(np->nFilterSlope, false);
+                fp.nSlope               = decode_filter_slope(np->nFilterSlope, false);
+                fp.fGain                = decode_filter_gain(np->nFilterSlope, false);
+                stage->sFilter[1].update(&fp);
             }
         }
 
@@ -572,8 +669,8 @@ namespace lsp
 
             update_clip_settings(&sInClip);
             update_clip_settings(&sOutClip);
-            update_stage_settings(&sLRProc);
-            update_stage_settings(&sMSProc);
+            update_stage_settings(&sLRProc, false);
+            update_stage_settings(&sMSProc, true);
 
             // Update goniometer settings
             nGonioPeriod        = dspu::hz_to_samples(fSampleRate, meta::stereo_hammer_metadata::GONIO_REFRESH_RATE);
@@ -623,6 +720,49 @@ namespace lsp
 
             stage->vMeasure[0]      = lsp_max(stage->vMeasure[0], a_max);
             stage->vMeasure[1]      = lsp_max(stage->vMeasure[1], b_max);
+        }
+
+        void stereo_hammer::process_filters(stage_t *stage, float *a, float *b, size_t offset, size_t total, size_t samples)
+        {
+            // Nothing to process?
+            if (stage->sNew.nFilterSlope == FSLOPE_OFF)
+                return;
+
+            // Check that frequency of the filter did not change
+            const float old_freq        = stage->sOld.fFilterFreq;
+            const float new_freq        = stage->sNew.fFilterFreq;
+            if (old_freq == new_freq)
+            {
+                stage->sFilter[0].process(a, a, samples);
+                stage->sFilter[1].process(b, b, samples);
+                return;
+            }
+
+            // Frequency has changed, need to smooth
+            dspu::filter_params_t fp;
+            const float den   = 1.0f / total;
+
+            for (size_t f=0; f<2; ++f)
+            {
+                dspu::Filter * const xf     = &stage->sFilter[f];
+                float *buf                  = (f == 0) ? a : b;
+                xf->get_params(&fp);
+                const float delta_freq      = logf(new_freq / old_freq);
+
+                // In smooth mode, we need to update filter parameters for each sample
+                for (size_t i=0; i<samples; )
+                {
+                    const size_t count          = lsp_min(samples - i, EQ_SMOOTH_STEP);
+                    const float k               = float(offset + i) * den;
+
+                    // Tune the filter
+                    fp.fFreq                    = old_freq * expf(delta_freq * k);
+                    xf->update(&fp);
+                    xf->process(&buf[i], &buf[i], count);
+
+                    i                          += count;
+                }
+            }
         }
 
         void stereo_hammer::process_stage(
@@ -718,7 +858,7 @@ namespace lsp
                 measure_levels(stage, dst_a, dst_b, M_PANNING, samples);
             }
 
-            // Apply Pre-Balancing, in-place
+            // Apply Pre-Balancing, in-place, no need to swap buffers
             {
                 if (pold->fPreBalance != pnew->fPreBalance)
                 {
@@ -774,6 +914,12 @@ namespace lsp
                 }
 
                 measure_levels(stage, dst_a, dst_b, M_ROTATION, samples);
+            }
+
+            // Apply filters, in-place, no need to swap buffers
+            {
+                process_filters(stage, dst_a, dst_b, offset, total, samples);
+                measure_levels(stage, dst_a, dst_b, M_FILTER, samples);
             }
 
             // Apply post-gain, in-place, no need to swap buffers

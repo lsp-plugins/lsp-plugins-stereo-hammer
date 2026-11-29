@@ -94,6 +94,11 @@ namespace lsp
             static constexpr float  CLIP_THRESH_DFL             = 0.0f;                 // Default clipping threshold
             static constexpr float  CLIP_THRESH_STEP            = 0.05f;                // Clipping threshold step
 
+            static constexpr float  FILTER_FREQ_MIN             = 10.0f;                // Minimum filter frequency
+            static constexpr float  FILTER_FREQ_MAX             = 500.0f;               // Maximum filter frequency
+            static constexpr float  FILTER_FREQ_DFL             = 25.0f;                // Default filter frequency
+            static constexpr float  FILTER_FREQ_STEP            = 0.001f;               // Filter frequency step
+
         } stereo_hammer_metadata;
 
         // Plugin type metadata

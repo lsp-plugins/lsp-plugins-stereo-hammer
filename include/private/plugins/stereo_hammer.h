@@ -22,13 +22,14 @@
 #ifndef PRIVATE_PLUGINS_STEREO_HAMMER_H_
 #define PRIVATE_PLUGINS_STEREO_HAMMER_H_
 
+#include <lsp-plug.in/dsp-units/ctl/Bypass.h>
+#include <lsp-plug.in/dsp-units/filters/Filter.h>
 #include <lsp-plug.in/dsp-units/meters/Correlometer.h>
 #include <lsp-plug.in/dsp-units/meters/ILUFSMeter.h>
 #include <lsp-plug.in/dsp-units/meters/LoudnessMeter.h>
 #include <lsp-plug.in/dsp-units/meters/Panometer.h>
 #include <lsp-plug.in/dsp-units/meters/PeakMeter.h>
 #include <lsp-plug.in/dsp-units/meters/TruePeakMeter.h>
-#include <lsp-plug.in/dsp-units/ctl/Bypass.h>
 #include <lsp-plug.in/dsp-units/misc/sigmoid.h>
 #include <lsp-plug.in/dsp-units/util/Delay.h>
 #include <lsp-plug.in/dsp-units/util/Sidechain.h>
@@ -51,6 +52,7 @@ namespace lsp
                     M_PANNING,
                     M_PRE_BALANCE,
                     M_ROTATION,
+                    M_FILTER,
                     M_POST_GAIN,
                     M_POST_BALANCE,
                     M_DELAY,
@@ -101,6 +103,18 @@ namespace lsp
                     MTR_TOTAL,
                 };
 
+                enum filter_slope_t
+                {
+                    FSLOPE_OFF,
+                    FSLOPE_6DBO,
+                    FSLOPE_12DBO,
+                    FSLOPE_18DBO,
+                    FSLOPE_24DBO,
+                    FSLOPE_48DBO,
+                    FSLOPE_72DBO,
+                    FSLOPE_96DBO,
+                };
+
                 typedef struct clipper_t
                 {
                     dspu::sigmoid::function_t   hFunc;      // Sigmoid function
@@ -130,12 +144,15 @@ namespace lsp
                     float               fRotate;            // Rotation angle
                     float               fRotateCos;         // Cosine of the rotation angle
                     float               fRotateSin;         // Sine of the rotation angle
+                    float               fFilterFreq;        // Filter frequency
+                    uint8_t             nFilterSlope;       // Filter slope
                 } stage_param_t;
 
                 typedef struct stage_t
                 {
                     dspu::Delay         sDelay[2];
                     dspu::Bypass        sBypass[2];
+                    dspu::Filter        sFilter[2];
 
                     stage_param_t       sOld;               // Old (actual) settings
                     stage_param_t       sNew;               // New (updated) settings
@@ -149,6 +166,9 @@ namespace lsp
                     plug::IPort        *pPan[2];
                     plug::IPort        *pPreBalance;
                     plug::IPort        *pRotate;
+                    plug::IPort        *pFilterOn;
+                    plug::IPort        *pFilterSlope;
+                    plug::IPort        *pFilterFreq;
                     plug::IPort        *pPostGain[2];
                     plug::IPort        *pPostInvert[2];
                     plug::IPort        *pPostBalance;
@@ -243,10 +263,15 @@ namespace lsp
                 static void         clip_channel(clipper_t *clip, float *out, const float *in, size_t samples);
                 static float        clip_reduction(clipper_t *clip, float sample);
 
+                static dspu::filter_type_t  decode_filter_type(uint8_t slope, bool allpass);
+                static uint32_t             decode_filter_slope(uint32_t slope, bool allpass);
+                static float                decode_filter_gain(uint32_t slope, bool allpass);
+                static float                decode_filter_quality(uint32_t slope);
+
             protected:
                 void                reset_meters();
                 void                output_meters();
-                void                update_stage_settings(stage_t *stage);
+                void                update_stage_settings(stage_t *stage, bool mid_side);
                 void                update_clip_settings(clipper_t *clip);
                 void                do_destroy();
                 void                bind_buffers();
@@ -258,9 +283,11 @@ namespace lsp
                 void                process_goniometer(float **ins, float **outs, size_t samples);
                 bool                process_clipper(clipper_t *clip, float **ins, float **outs, size_t offset, size_t total, size_t samples);
                 void                process_meters(meters_t *m, const float *a, const float *b, size_t samples);
+                void                process_filters(stage_t *stage, float *a, float *b, size_t offset, size_t total, size_t samples);
                 float               update_correlation(float value, dspu::Correlometer & corr, const float *a, const float *b, size_t samples);
                 bool                apply_input(float **outs, float **ins, size_t samples);
                 void                apply_monitoring(float **bufs, size_t samples);
+                void                update_stage_sample_rate(stage_t *stage, long sr);
 
             public:
                 explicit stereo_hammer(const meta::plugin_t *meta);

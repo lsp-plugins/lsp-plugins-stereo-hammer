@@ -46,7 +46,7 @@
 						<ledchannel id="lr_mlr" min="-72 db" max="24 db" log="true" type="rms_peak" peak.visibility="true" value.color="right"/>
 					</ledmeter>
 				</hbox>
-				<grid rows="5" cols="10">
+				<grid rows="5" cols="11">
 					<!--  rows 1: headings -->
 					<cell cols="2">
 						<label text="labels.signal.pregain" />
@@ -60,6 +60,7 @@
 					<cell rows="2">
 						<label text="labels.signal.rotate" />
 					</cell>
+					<button id="lr_flt" text="labels.signal.dc_cut" />
 					<cell cols="2">
 						<label text="labels.signal.postgain" />
 					</cell>
@@ -82,6 +83,7 @@
 					
 					<label text="labels.chan.left" />
 					<label text="labels.chan.right" />
+					<combo id="lr_slp" />
 					
 					<hbox>
 						<label text="labels.chan.left" />
@@ -102,6 +104,8 @@
 					<knob id="lr_bbal" />
 					<knob id="lr_rot" balance="0" zero="0" />
 					
+					<knob id="lr_freq" />
+					
 					<knob id="lr_alg" scolor="left" />
 					<knob id="lr_arg" scolor="right" />
 					
@@ -117,6 +121,7 @@
 					
 					<value id="lr_bbal" />
 					<value id="lr_rot" />
+					<value id="lr_freq" />
 					
 					<value id="lr_alg" />
 					<value id="lr_arg" />
@@ -153,7 +158,7 @@
 						<ledchannel id="lr_mlr" min="-72 db" max="24 db" log="true" type="rms_peak" peak.visibility="true" value.color="side"/>
 					</ledmeter>
 				</hbox>
-				<grid rows="5" cols="10">
+				<grid rows="5" cols="11">
 					<!--  rows 1: headings -->
 					<cell cols="2">
 						<label text="labels.signal.pregain" />
@@ -167,6 +172,7 @@
 					<cell rows="2">
 						<label text="labels.signal.rotate" />
 					</cell>
+					<button id="ms_flt" text="labels.signal.side_cut" />
 					<cell cols="2">
 						<label text="labels.signal.postgain" />
 					</cell>
@@ -189,6 +195,7 @@
 					
 					<label text="labels.chan.mid" />
 					<label text="labels.chan.side" />
+					<combo id="ms_slp" />
 					
 					<hbox>
 						<label text="labels.chan.mid" />
@@ -208,6 +215,7 @@
 					
 					<knob id="ms_bbal" />
 					<knob id="ms_rot" balance="0" zero="0" />
+					<knob id="ms_freq" />
 					
 					<knob id="ms_amg" scolor="mid" />
 					<knob id="ms_asg" scolor="side" />
@@ -224,6 +232,7 @@
 					
 					<value id="ms_bbal" />
 					<value id="ms_rot" />
+					<value id="ms_freq" />
 					
 					<value id="ms_amg" />
 					<value id="ms_asg" />

@@ -75,6 +75,7 @@ namespace lsp
             { "Panning",            "stereo_hammer.measure.panning"         },
             { "Pre-balance",        "stereo_hammer.measure.pre_balance"     },
             { "Rotation",           "stereo_hammer.measure.rotation"        },
+            { "Filter",             "stereo_hammer.measure.filter"          },
             { "Post-gain",          "stereo_hammer.measure.post_gain"       },
             { "Post-balance",       "stereo_hammer.measure.post_balance"    },
             { "Delay",              "stereo_hammer.measure.delay"           },
@@ -94,6 +95,18 @@ namespace lsp
             { "Left",               "stereo_hammer.monitoring.left"              },
             { "Right",              "stereo_hammer.monitoring.right"             },
             { "Right Only",         "stereo_hammer.monitoring.right_only"        },
+            { NULL, NULL }
+        };
+
+        static const port_item_t eq_slopes[] =
+        {
+            { "6 dB/oct",           "eq.slope.6dbo"                             },
+            { "12 dB/oct",          "eq.slope.12dbo"                            },
+            { "18 dB/oct",          "eq.slope.18dbo"                            },
+            { "24 dB/oct",          "eq.slope.24dbo"                            },
+            { "48 dB/oct",          "eq.slope.48dbo"                            },
+            { "72 dB/oct",          "eq.slope.72dbo"                            },
+            { "96 dB/oct",          "eq.slope.96dbo"                            },
             { NULL, NULL }
         };
 
@@ -128,6 +141,9 @@ namespace lsp
             PAN_CTL("lr_pr", "Pan right", "Pan R", 100.0f),
             PAN_CTL("lr_bbal", "Stereo pre-balance", "Pre-Bal L/R", 0.0f),
             CYC_CONTROL("lr_rot", "Stereo rotate", "Rotate L/R", U_DEG, stereo_hammer_metadata::ROTATE),
+            SWITCH("lr_flt", "DC cut enable", "DC Cut On", 0),
+            COMBO("lr_slp", "DC cut slope", "DC Slope", 3, eq_slopes),
+            LOG_CONTROL("lr_freq", "DC cut frequency", "DC Freq", U_HZ, stereo_hammer_metadata::FILTER_FREQ),
             AMP_GAIN100("lr_alg", "Left post-gain", "Post-Gain L", GAIN_AMP_0_DB),
             AMP_GAIN100("lr_arg", "Right post-gain", "Post-Gain R", GAIN_AMP_0_DB),
             SWITCH("lr_apl", "Left post-invert phase", "Post-Phase L", 0),
@@ -149,6 +165,9 @@ namespace lsp
             PAN_CTL("ms_ps", "Pan side", "Pan S", 100.0f),
             PAN_CTL("ms_bbal", "Mid/Side pre-balance", "Pre-Bal M/S", 0.0f),
             CYC_CONTROL("ms_rot", "Mid/Side rotate", "Rotate M/S", U_DEG, stereo_hammer_metadata::ROTATE),
+            SWITCH("ms_flt", "Side cut enable", "Side Cut On", 0),
+            COMBO("ms_slp", "Side cut slope", "Side Slope", 3, eq_slopes),
+            LOG_CONTROL("ms_freq", "Side cut frequency", "Side Freq", U_HZ, stereo_hammer_metadata::FILTER_FREQ),
             AMP_GAIN100("ms_amg", "Mid post-gain", "Post-Gain M", GAIN_AMP_0_DB),
             AMP_GAIN100("ms_asg", "Side post-gain", "Post-Gain S", GAIN_AMP_0_DB),
             SWITCH("ms_apm", "Mid post-invert phase", "Post-Phase M", 0),

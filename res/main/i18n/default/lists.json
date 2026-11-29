@@ -2,6 +2,7 @@
 	"stereo_hammer": {
 		"measure": {
 			"delay": "Delay",
+			"filter": "Filter",
 			"panning": "Panning",
 			"post_balance": "Post-Balance",
 			"post_gain": "Post-Gain",
