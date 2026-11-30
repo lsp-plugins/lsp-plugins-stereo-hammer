@@ -1456,7 +1456,23 @@ namespace lsp
                 // Apply in-place post-clipping
                 process_clipper(&sOutClip, outs, outs, offset, samples, to_do);
 
-                // Apply goniometer and output meters
+                // Apply goniometer and output meters for pre-metering
+                if (nMetering == METERING_PRE)
+                {
+                    process_goniometer(cvt, outs, to_do);
+
+                    const float out_left    = dsp::abs_max(outs[0], to_do);
+                    const float out_right   = dsp::abs_max(outs[1], to_do);
+                    vChannels[0].fLevelOut  = lsp_max(vChannels[0].fLevelOut, out_left);
+                    vChannels[1].fLevelOut  = lsp_max(vChannels[1].fLevelOut, out_right);
+                    process_meters(&vMeters[MTRP_OUT], outs[0], outs[1], to_do);
+                }
+
+                // Apply monitoring setup, in-place
+                apply_monitoring(outs, to_do);
+
+                // Apply goniometer and output meters for post-metering
+                if (nMetering == METERING_POST)
                 {
                     process_goniometer(cvt, outs, to_do);
 
@@ -1465,15 +1481,7 @@ namespace lsp
                     vChannels[0].fLevelOut  = lsp_max(vChannels[0].fLevelOut, out_left);
                     vChannels[1].fLevelOut  = lsp_max(vChannels[1].fLevelOut, out_right);
 
-                    if (nMetering == METERING_PRE)
-                        process_meters(&vMeters[MTRP_OUT], outs[0], outs[1], to_do);
-                }
-
-                // Apply monitoring setup, in-place
-                {
-                    apply_monitoring(outs, to_do);
-                    if (nMetering == METERING_POST)
-                        process_meters(&vMeters[MTRP_OUT], outs[0], outs[1], to_do);
+                    process_meters(&vMeters[MTRP_OUT], outs[0], outs[1], to_do);
                 }
 
                 // Apply bypasses
