@@ -123,20 +123,22 @@ namespace lsp
 
                 typedef struct clipper_t
                 {
-                    dspu::sigmoid::function_t   hFunc;      // Sigmoid function
-                    float                       fThreshold; // Threshold
-                    float                       fReduce;    // Reduction
-                    float                       fKnee;      // Knee
-                    float                       fScaling;   // Scaling factor
-                    float                       fGainOld;   // Gain old
-                    float                       fGainNew;   // Gain new
-                    float                       fLevel[2];  // Maximum input gain level
+                    dspu::sigmoid::function_t   hFunc;          // Sigmoid function
+                    float                       fThreshold;     // Threshold
+                    float                       fReduce;        // Reduction
+                    float                       fKnee;          // Knee
+                    float                       fScaling;       // Scaling factor
+                    float                       fPreGainOld;    // Pre-gain old
+                    float                       fPreGainNew;    // Pre-gain new
+                    float                       fPostGainOld;   // Post-gain old
+                    float                       fPostGainNew;   // Post-gain new
+                    float                       fLevel[2];      // Maximum input gain level
 
-                    plug::IPort                *pGain;      // Gain port
-                    plug::IPort                *pFunc;      // Function port
-                    plug::IPort                *pThreshold; // Threshold port
-                    plug::IPort                *pKnee;      // Knee port
-                    plug::IPort                *pClip[2];   // Clipping meters
+                    plug::IPort                *pGain;          // Gain port
+                    plug::IPort                *pFunc;          // Function port
+                    plug::IPort                *pThreshold;     // Threshold port
+                    plug::IPort                *pKnee;          // Knee port
+                    plug::IPort                *pClip[2];       // Clipping meters
                 } clipper_t;
 
                 typedef struct stage_param_t
@@ -249,6 +251,7 @@ namespace lsp
                 plug::IPort        *pInMode;            // Input mode
                 plug::IPort        *pMonitoring;        // Monitoring mode
                 plug::IPort        *pMetering;          // Monitoring mode
+                plug::IPort        *pBoost;             // Boost
 
                 plug::IPort        *pGonioScale;        // Goniometer scaling
                 plug::IPort        *pGoniometer;        // Goniometer data
@@ -280,7 +283,7 @@ namespace lsp
                 void                reset_meters();
                 void                output_meters();
                 void                update_stage_settings(stage_t *stage, bool mid_side);
-                void                update_clip_settings(clipper_t *clip);
+                void                update_clip_settings(clipper_t *clip, float pre_gain, float post_gain);
                 void                do_destroy();
                 void                bind_buffers();
                 void                advance_buffers(size_t samples);

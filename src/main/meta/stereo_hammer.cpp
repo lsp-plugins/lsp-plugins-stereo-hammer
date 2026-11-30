@@ -127,6 +127,7 @@ namespace lsp
             COMBO("in_mode", "Input mode", "Input Mode", 0, input_modes),
             COMBO("monitor", "Monitoring mode", "Monitoring", 0, monitoring_selectors),
             COMBO("meter", "Metering position", "Metering", 0, metering_selectors),
+            CONTROL("boost", "Signal boost", "Boost", U_DB, stereo_hammer_metadata::BOOST),
             TRIGGER("r_llufs", "Reset Long-Term Lufs Meter", "Reset LLUFS"),
             TRIGGER("r_ilufs", "Reset Integrated Lufs Meter", "Reset ILUFS"),
 
@@ -158,7 +159,7 @@ namespace lsp
             SWITCH("lr_apr", "Right post-invert phase", "Post-Phase R", 0),
             PAN_CTL("lr_abal", "Stereo post-balance", "Post-Bal L/R", 0.0f),
             CONTROL("lr_dly", "Stereo delay shift", "L/R Delay", U_MSEC, stereo_hammer_metadata::DELAY_SHIFT),
-            COMBO("lr_msr", "Stereo measure place", "L/R Measure", 6, measuring_stages),
+            COMBO("lr_msr", "Stereo measure place", "L/R Measure", 7, measuring_stages),
             METER_OUT_GAIN("lr_mll", "Measued level meter left", GAIN_AMP_P_36_DB),
             METER_OUT_GAIN("lr_mlr", "Measued level meter right", GAIN_AMP_P_36_DB),
 
@@ -182,7 +183,7 @@ namespace lsp
             SWITCH("ms_aps", "Side post-invert phase", "Post-Phase S", 0),
             PAN_CTL("ms_abal", "Mid/Side post-balance", "Post-Bal M/S", 0.0f),
             CONTROL("ms_dly", "Mid/Side delay shift", "M/S Delay", U_MSEC, stereo_hammer_metadata::DELAY_SHIFT),
-            COMBO("ms_msr", "Mid/Side measure place", "M/S Measure", 6, measuring_stages),
+            COMBO("ms_msr", "Mid/Side measure place", "M/S Measure", 7, measuring_stages),
             METER_OUT_GAIN("ms_mlm", "Measued level meter mid", GAIN_AMP_P_36_DB),
             METER_OUT_GAIN("ms_mls", "Measued level meter side", GAIN_AMP_P_36_DB),
 

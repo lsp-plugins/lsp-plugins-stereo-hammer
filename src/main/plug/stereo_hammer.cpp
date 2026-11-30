@@ -122,6 +122,7 @@ namespace lsp
             pInMode             = NULL;
             pMonitoring         = NULL;
             pMetering           = NULL;
+            pBoost              = NULL;
 
             pGonioScale         = NULL;
             pGoniometer         = NULL;
@@ -198,8 +199,10 @@ namespace lsp
             clip->fThreshold    = GAIN_AMP_0_DB;
             clip->fKnee         = GAIN_AMP_M_3_DB;
             clip->fScaling      = 0.0f;
-            clip->fGainOld      = GAIN_AMP_0_DB;
-            clip->fGainNew      = GAIN_AMP_0_DB;
+            clip->fPreGainOld   = GAIN_AMP_0_DB;
+            clip->fPreGainNew   = GAIN_AMP_0_DB;
+            clip->fPostGainOld  = GAIN_AMP_0_DB;
+            clip->fPostGainNew  = GAIN_AMP_0_DB;
 
             clip->fLevel[0]     = GAIN_AMP_M_INF_DB;
             clip->fLevel[1]     = GAIN_AMP_M_INF_DB;
@@ -326,6 +329,7 @@ namespace lsp
             BIND_PORT(pInMode);
             BIND_PORT(pMonitoring);
             BIND_PORT(pMetering);
+            BIND_PORT(pBoost);
             BIND_PORT(pResetLLufs);
             BIND_PORT(pResetILufs);
 
@@ -644,13 +648,14 @@ namespace lsp
             }
         }
 
-        void stereo_hammer::update_clip_settings(clipper_t *clip)
+        void stereo_hammer::update_clip_settings(clipper_t *clip, float pre_gain, float post_gain)
         {
             const float reduce          = dspu::db_to_gain(clip->pThreshold->value());
             const float knee            = lsp_min(dspu::db_to_gain(clip->pKnee->value()), 0.999f);
             const float non_knee        = GAIN_AMP_0_DB - knee;
 
-            clip->fGainNew              = clip->pGain->value();
+            clip->fPreGainNew           = pre_gain * clip->pGain->value();
+            clip->fPostGainNew          = post_gain;
             clip->fThreshold            = 1.0f / reduce;
             clip->fReduce               = reduce;
             clip->fKnee                 = knee;
@@ -663,6 +668,7 @@ namespace lsp
             const bool bypass       = pBypass->value() >= 0.5f;
             const bool rst_llufs    = pResetLLufs->value() >= 0.5f;
             const bool rst_ilufs    = pResetILufs->value() >= 0.5f;
+            const float boost       = dspu::db_to_gain(pBoost->value());
 
             for (size_t i=0; i<2; ++i)
             {
@@ -670,8 +676,8 @@ namespace lsp
                 c->sBypass.set_bypass(bypass);
             }
 
-            update_clip_settings(&sInClip);
-            update_clip_settings(&sOutClip);
+            update_clip_settings(&sInClip, boost, GAIN_AMP_0_DB);
+            update_clip_settings(&sOutClip, GAIN_AMP_0_DB, 1.0f / boost);
             update_stage_settings(&sLRProc, false);
             update_stage_settings(&sMSProc, true);
 
@@ -1191,42 +1197,41 @@ namespace lsp
 
         bool stereo_hammer::process_clipper(clipper_t *clip, float **ins, float **outs, size_t offset, size_t total, size_t samples)
         {
-            if ((clip->fGainNew == clip->fGainOld) &&
-                (clip->fGainNew == GAIN_AMP_0_DB) &&
+            if ((clip->fPreGainNew == clip->fPreGainNew) &&
+                (clip->fPreGainNew == GAIN_AMP_0_DB) &&
+                (clip->fPostGainNew == clip->fPostGainNew) &&
+                (clip->fPostGainNew == GAIN_AMP_0_DB) &&
                 (clip->hFunc == NULL))
                 return false;
 
             float *src[2];
+            src[0]                  = ins[0];
+            src[1]                  = ins[1];
 
             // Apply input gain
-            if (clip->fGainNew != clip->fGainOld)
+            if (clip->fPreGainNew != clip->fPreGainOld)
             {
                 dsp::lin_inter_mul3(
-                    outs[0], ins[0],
-                    0.0f, clip->fGainOld,
-                    total, clip->fGainNew,
+                    outs[0], src[0],
+                    0.0f, clip->fPreGainOld,
+                    total, clip->fPreGainNew,
                     offset, samples);
                 dsp::lin_inter_mul3(
-                    outs[1], ins[1],
-                    0.0f, clip->fGainOld,
-                    total, clip->fGainNew,
+                    outs[1], src[1],
+                    0.0f, clip->fPreGainOld,
+                    total, clip->fPreGainNew,
                     offset, samples);
 
-                src[0]  = outs[0];
-                src[1]  = outs[1];
+                src[0]                  = outs[0];
+                src[1]                  = outs[1];
             }
-            else if (clip->fGainNew != GAIN_AMP_0_DB)
+            else if (clip->fPreGainNew != GAIN_AMP_0_DB)
             {
-                dsp::mul_k3(outs[0], ins[0], clip->fGainNew, samples);
-                dsp::mul_k3(outs[1], ins[1], clip->fGainNew, samples);
+                dsp::mul_k3(outs[0], src[0], clip->fPreGainNew, samples);
+                dsp::mul_k3(outs[1], src[1], clip->fPreGainNew, samples);
 
-                src[0]  = outs[0];
-                src[1]  = outs[1];
-            }
-            else
-            {
-                src[0]  = ins[0];
-                src[1]  = ins[1];
+                src[0]                  = outs[0];
+                src[1]                  = outs[1];
             }
 
             // Apply clipping
@@ -1240,6 +1245,29 @@ namespace lsp
 
                 clip->fLevel[0]         = lsp_max(clip->fLevel[0], in_lvl_a);
                 clip->fLevel[1]         = lsp_max(clip->fLevel[1], in_lvl_b);
+
+                src[0]                  = outs[0];
+                src[1]                  = outs[1];
+            }
+
+            // Apply output gain
+            if (clip->fPostGainNew != clip->fPostGainOld)
+            {
+                dsp::lin_inter_mul3(
+                    outs[0], src[0],
+                    0.0f, clip->fPostGainOld,
+                    total, clip->fPostGainNew,
+                    offset, samples);
+                dsp::lin_inter_mul3(
+                    outs[1], src[1],
+                    0.0f, clip->fPostGainOld,
+                    total, clip->fPostGainNew,
+                    offset, samples);
+            }
+            else if (clip->fPostGainNew != GAIN_AMP_0_DB)
+            {
+                dsp::mul_k3(outs[0], src[0], clip->fPostGainNew, samples);
+                dsp::mul_k3(outs[1], src[1], clip->fPostGainNew, samples);
             }
 
             return true;
@@ -1499,8 +1527,10 @@ namespace lsp
             // Commit new state of stereo processors
             sLRProc.sOld            = sLRProc.sNew;
             sMSProc.sOld            = sMSProc.sNew;
-            sInClip.fGainOld        = sInClip.fGainNew;
-            sOutClip.fGainOld       = sOutClip.fGainNew;
+            sInClip.fPreGainOld     = sInClip.fPreGainNew;
+            sInClip.fPostGainOld    = sInClip.fPostGainNew;
+            sOutClip.fPreGainOld    = sOutClip.fPreGainNew;
+            sOutClip.fPostGainOld   = sOutClip.fPostGainNew;
 
             // Output meters and graphs
             output_meters();

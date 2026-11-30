@@ -10,21 +10,24 @@
 					<button id="in_mode" text="lists.stereo_hammer.monitoring.side_mid" value="2" />
 					<void hexpand="true" />
 				</hbox>
-				<grid rows="3" cols="4">
+				<grid rows="3" cols="5">
 					<!-- Row 1 -->
 					<label text="labels.gain" />
+					<label text="labels.boost" />
 					<label text="labels.signal.clipping" />
 					<label text="labels.threshold" />
 					<label text="labels.knee" />
 					
 					<!-- Row 2 -->
 					<knob id="g_in" />
+					<knob id="boost" />
 					<combo id="in_cf" />
 					<knob id="in_cth" />
 					<knob id="in_kn" />
 					
 					<!-- Row 3 -->
 					<value id="g_in" />
+					<value id="boost" />
 					<ledmeter hexpand="true" height.min="256" angle="0">
 						<ledchannel id="in_cml" min="-36 db" max="0 db" log="true" type="peak" balance="0 db" balance.visibility="true" value.color="blue"/>
 						<ledchannel id="in_cmr" min="-36 db" max="0 db" log="true" type="peak" balance="0 db" balance.visibility="true" value.color="blue"/>
