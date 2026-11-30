@@ -158,8 +158,8 @@
 					<button id="ms_ph" text="labels.chan.phase" />
 					<label text="labels.measure" />
 					<ledmeter hexpand="true" height.min="256" angle="0">
-						<ledchannel id="lr_mll" min="-72 db" max="24 db" log="true" type="rms_peak" peak.visibility="true" value.color="mid"/>
-						<ledchannel id="lr_mlr" min="-72 db" max="24 db" log="true" type="rms_peak" peak.visibility="true" value.color="side"/>
+						<ledchannel id="ms_mlm" min="-72 db" max="24 db" log="true" type="rms_peak" peak.visibility="true" value.color="mid"/>
+						<ledchannel id="ms_mls" min="-72 db" max="24 db" log="true" type="rms_peak" peak.visibility="true" value.color="side"/>
 					</ledmeter>
 				</hbox>
 				<grid rows="5" cols="11">
