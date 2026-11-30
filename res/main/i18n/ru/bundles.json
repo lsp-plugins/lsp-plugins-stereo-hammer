@@ -1,11 +1,11 @@
 {
-	"stereo_hammer": {
+	"stereo_scissors": {
 		"description": "A plugin that allows to manipulate stereo signal parameters like\nMid/Side balance, Panning and Balance, stereo\nfield rotation and more.",
-		"name": "Стерео Молот"
+		"name": "Стерео Ножницы"
 	},
 	
 	"launcher": {
-		"stereo_hammer": "Стерео"		
+		"stereo_scissors": "Стерео"		
 	}
 }
 

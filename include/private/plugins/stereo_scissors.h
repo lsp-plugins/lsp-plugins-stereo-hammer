@@ -2,25 +2,25 @@
  * Copyright (C) 2026 Linux Studio Plugins Project <https://lsp-plug.in/>
  *           (C) 2026 Vladimir Sadovnikov <sadko4u@gmail.com>
  *
- * This file is part of lsp-plugins-stereo-hammer
+ * This file is part of lsp-plugins-stereo-scissors
  * Created on: 08 ноя 2026 г.
  *
- * lsp-plugins-stereo-hammer is free software: you can redistribute it and/or modify
+ * lsp-plugins-stereo-scissors is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Lesser General Public License as published by
  * the Free Software Foundation, either version 3 of the License, or
  * any later version.
  *
- * lsp-plugins-stereo-hammer is distributed in the hope that it will be useful,
+ * lsp-plugins-stereo-scissors is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  * GNU Lesser General Public License for more details.
  *
  * You should have received a copy of the GNU Lesser General Public License
- * along with lsp-plugins-stereo-hammer. If not, see <https://www.gnu.org/licenses/>.
+ * along with lsp-plugins-stereo-scissors. If not, see <https://www.gnu.org/licenses/>.
  */
 
-#ifndef PRIVATE_PLUGINS_STEREO_HAMMER_H_
-#define PRIVATE_PLUGINS_STEREO_HAMMER_H_
+#ifndef PRIVATE_PLUGINS_STEREO_SCISSORS_H_
+#define PRIVATE_PLUGINS_STEREO_SCISSORS_H_
 
 #include <lsp-plug.in/dsp-units/ctl/Bypass.h>
 #include <lsp-plug.in/dsp-units/filters/Filter.h>
@@ -34,7 +34,7 @@
 #include <lsp-plug.in/dsp-units/util/Delay.h>
 #include <lsp-plug.in/dsp-units/util/Sidechain.h>
 #include <lsp-plug.in/plug-fw/plug.h>
-#include <private/meta/stereo_hammer.h>
+#include <private/meta/stereo_scissors.h>
 
 namespace lsp
 {
@@ -43,7 +43,7 @@ namespace lsp
         /**
          * Base class for the latency compensation delay
          */
-        class stereo_hammer: public plug::Module
+        class stereo_scissors: public plug::Module
         {
             protected:
                 enum measure_t
@@ -301,13 +301,13 @@ namespace lsp
                 void                update_stage_sample_rate(stage_t *stage, long sr);
 
             public:
-                explicit stereo_hammer(const meta::plugin_t *meta);
-                stereo_hammer (const stereo_hammer &) = delete;
-                stereo_hammer (stereo_hammer &&) = delete;
-                virtual ~stereo_hammer() override;
+                explicit stereo_scissors(const meta::plugin_t *meta);
+                stereo_scissors (const stereo_scissors &) = delete;
+                stereo_scissors (stereo_scissors &&) = delete;
+                virtual ~stereo_scissors() override;
 
-                stereo_hammer & operator = (const stereo_hammer &) = delete;
-                stereo_hammer & operator = (stereo_hammer &&) = delete;
+                stereo_scissors & operator = (const stereo_scissors &) = delete;
+                stereo_scissors & operator = (stereo_scissors &&) = delete;
 
                 virtual void        init(plug::IWrapper *wrapper, plug::IPort **ports) override;
                 virtual void        destroy() override;
@@ -323,5 +323,5 @@ namespace lsp
 } /* namespace lsp */
 
 
-#endif /* PRIVATE_PLUGINS_STEREO_HAMMER_H_ */
+#endif /* PRIVATE_PLUGINS_STEREO_SCISSORS_H_ */
 

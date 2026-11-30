@@ -1,6 +1,6 @@
 <?php
 	plugin_header();
-	$m      =   ($PAGE == 'stereo_hammer_mono') ? 'm' : 's';
+	$m      =   ($PAGE == 'stereo_scissors_mono') ? 'm' : 's';
 ?>
 
 <p>

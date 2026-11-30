@@ -2,21 +2,21 @@
  * Copyright (C) 2026 Linux Studio Plugins Project <https://lsp-plug.in/>
  *           (C) 2026 Vladimir Sadovnikov <sadko4u@gmail.com>
  *
- * This file is part of lsp-plugins-stereo-hammer
+ * This file is part of lsp-plugins-stereo-scissors
  * Created on: 08 ноя 2026 г.
  *
- * lsp-plugins-stereo-hammer is free software: you can redistribute it and/or modify
+ * lsp-plugins-stereo-scissors is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Lesser General Public License as published by
  * the Free Software Foundation, either version 3 of the License, or
  * any later version.
  *
- * lsp-plugins-stereo-hammer is distributed in the hope that it will be useful,
+ * lsp-plugins-stereo-scissors is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  * GNU Lesser General Public License for more details.
  *
  * You should have received a copy of the GNU Lesser General Public License
- * along with lsp-plugins-stereo-hammer. If not, see <https://www.gnu.org/licenses/>.
+ * along with lsp-plugins-stereo-scissors. If not, see <https://www.gnu.org/licenses/>.
  */
 
 #include <lsp-plug.in/common/alloc.h>
@@ -28,7 +28,7 @@
 
 #include <lsp-plug.in/stdlib/math.h>
 
-#include <private/plugins/stereo_hammer.h>
+#include <private/plugins/stereo_scissors.h>
 
 namespace lsp
 {
@@ -43,19 +43,19 @@ namespace lsp
         // Plugin factory
         static const meta::plugin_t *plugins[] =
         {
-            &meta::stereo_hammer,
+            &meta::stereo_scissors,
         };
 
         static plug::Module *plugin_factory(const meta::plugin_t *meta)
         {
-            return new stereo_hammer(meta);
+            return new stereo_scissors(meta);
         }
 
         static plug::Factory factory(plugin_factory, plugins, 1);
 
         //---------------------------------------------------------------------
         // Implementation
-        dspu::sigmoid::function_t stereo_hammer::vSigmoidFunctions[] =
+        dspu::sigmoid::function_t stereo_scissors::vSigmoidFunctions[] =
         {
             NULL,
             dspu::sigmoid::hard_clip,
@@ -72,7 +72,7 @@ namespace lsp
         };
 
 
-        stereo_hammer::stereo_hammer(const meta::plugin_t *meta):
+        stereo_scissors::stereo_scissors(const meta::plugin_t *meta):
             Module(meta)
         {
             // Initialize channels
@@ -132,7 +132,7 @@ namespace lsp
             pData               = NULL;
         }
 
-        void stereo_hammer::construct_stage(stage_t *stage)
+        void stereo_scissors::construct_stage(stage_t *stage)
         {
             construct_stage_param(&stage->sOld);
             construct_stage_param(&stage->sNew);
@@ -165,7 +165,7 @@ namespace lsp
             stage->pMeasureLvl[1]   = NULL;
         }
 
-        void stereo_hammer::construct_stage_param(stage_param_t *param)
+        void stereo_scissors::construct_stage_param(stage_param_t *param)
         {
             param->fPreGain[0]      = GAIN_AMP_0_DB;
             param->fPreGain[1]      = GAIN_AMP_0_DB;
@@ -180,11 +180,11 @@ namespace lsp
             param->fRotate          = 0.0f;
             param->fRotateCos       = 1.0f;
             param->fRotateSin       = 0.0f;
-            param->fFilterFreq      = meta::stereo_hammer_metadata::FILTER_FREQ_DFL;
+            param->fFilterFreq      = meta::stereo_scissors_metadata::FILTER_FREQ_DFL;
             param->nFilterSlope     = FSLOPE_OFF;
         }
 
-        void stereo_hammer::construct_meters(meters_t *meters)
+        void stereo_scissors::construct_meters(meters_t *meters)
         {
             for (size_t i=0; i<MTR_TOTAL; ++i)
             {
@@ -193,7 +193,7 @@ namespace lsp
             }
         }
 
-        void stereo_hammer::construct_clipper(clipper_t *clip)
+        void stereo_scissors::construct_clipper(clipper_t *clip)
         {
             clip->pFunc         = NULL;
             clip->fThreshold    = GAIN_AMP_0_DB;
@@ -215,12 +215,12 @@ namespace lsp
             clip->pClip[1]      = NULL;
         }
 
-        stereo_hammer::~stereo_hammer()
+        stereo_scissors::~stereo_scissors()
         {
             do_destroy();
         }
 
-        void stereo_hammer::init(plug::IWrapper *wrapper, plug::IPort **ports)
+        void stereo_scissors::init(plug::IWrapper *wrapper, plug::IPort **ports)
         {
             // Call parent class for initialization
             Module::init(wrapper, ports);
@@ -270,7 +270,7 @@ namespace lsp
                     return;
                 if (m->sSLufs.init(2, dspu::bs::LUFS_SHORT_TERM_PERIOD) != STATUS_OK)
                     return;
-                if (m->sLLufs.init(2, meta::stereo_hammer_metadata::LLUFS_TIME, dspu::bs::LUFS_MOMENTARY_PERIOD) != STATUS_OK)
+                if (m->sLLufs.init(2, meta::stereo_scissors_metadata::LLUFS_TIME, dspu::bs::LUFS_MOMENTARY_PERIOD) != STATUS_OK)
                     return;
                 if (m->sILufs.init(2, 0.0f, dspu::bs::LUFS_MOMENTARY_PERIOD) != STATUS_OK)
                     return;
@@ -281,14 +281,14 @@ namespace lsp
                 if (!m->sTPMeter[1].init())
                     return;
 
-                m->sTPPeak.set_time(meta::stereo_hammer_metadata::PEAK_HOLD_TIME, meta::stereo_hammer_metadata::PEAK_RELEASE_TIME);
+                m->sTPPeak.set_time(meta::stereo_scissors_metadata::PEAK_HOLD_TIME, meta::stereo_scissors_metadata::PEAK_RELEASE_TIME);
 
                 m->sMLufs.set_period(dspu::bs::LUFS_MOMENTARY_PERIOD);
                 m->sMLufs.set_weighting(dspu::bs::WEIGHT_K);
                 m->sSLufs.set_period(dspu::bs::LUFS_SHORT_TERM_PERIOD);
                 m->sSLufs.set_weighting(dspu::bs::WEIGHT_K);
                 m->sLLufs.set_weighting(dspu::bs::WEIGHT_K);
-                m->sLLufs.set_integration_period(meta::stereo_hammer_metadata::LLUFS_TIME);
+                m->sLLufs.set_integration_period(meta::stereo_scissors_metadata::LLUFS_TIME);
                 m->sILufs.set_weighting(dspu::bs::WEIGHT_K);
 
                 m->sMLufs.set_active(0, true);
@@ -377,7 +377,7 @@ namespace lsp
                 BIND_PORT(vChannels[i].pLevelOut);
         }
 
-        void stereo_hammer::init_stage(stage_t *stage)
+        void stereo_scissors::init_stage(stage_t *stage)
         {
             stage->sBypass[0].set_bypass(false);
             stage->sBypass[1].set_bypass(false);
@@ -386,7 +386,7 @@ namespace lsp
             stage->sFilter[1].init(NULL);
         }
 
-        void stereo_hammer::bind_stage(stage_t *stage, size_t & port_id, plug::IPort **ports)
+        void stereo_scissors::bind_stage(stage_t *stage, size_t & port_id, plug::IPort **ports)
         {
             BIND_PORT(stage->pOn);
             BIND_PORT(stage->pPhase);
@@ -412,7 +412,7 @@ namespace lsp
             BIND_PORT(stage->pMeasureLvl[1]);
         }
 
-        void stereo_hammer::bind_clipper(clipper_t *clip, size_t & port_id, plug::IPort **ports)
+        void stereo_scissors::bind_clipper(clipper_t *clip, size_t & port_id, plug::IPort **ports)
         {
             BIND_PORT(clip->pGain);
             BIND_PORT(clip->pFunc);
@@ -422,13 +422,13 @@ namespace lsp
             BIND_PORT(clip->pClip[1]);
         }
 
-        void stereo_hammer::destroy()
+        void stereo_scissors::destroy()
         {
             Module::destroy();
             do_destroy();
         }
 
-        void stereo_hammer::do_destroy()
+        void stereo_scissors::do_destroy()
         {
             // Destroy channels
             for (size_t i=0; i<2; ++i)
@@ -450,16 +450,16 @@ namespace lsp
             }
         }
 
-        void stereo_hammer::update_stage_sample_rate(stage_t *stage, long sr)
+        void stereo_scissors::update_stage_sample_rate(stage_t *stage, long sr)
         {
             stage->sFilter[0].set_sample_rate(sr);
             stage->sFilter[1].set_sample_rate(sr);
         }
 
-        void stereo_hammer::update_sample_rate(long sr)
+        void stereo_scissors::update_sample_rate(long sr)
         {
-            const size_t max_delay      = dspu::millis_to_samples(sr, meta::stereo_hammer_metadata::DELAY_SHIFT_MAX);
-            const size_t corr_period    = dspu::millis_to_samples(sr, meta::stereo_hammer_metadata::CORR_PERIOD);
+            const size_t max_delay      = dspu::millis_to_samples(sr, meta::stereo_scissors_metadata::DELAY_SHIFT_MAX);
+            const size_t corr_period    = dspu::millis_to_samples(sr, meta::stereo_scissors_metadata::CORR_PERIOD);
 
             // Update sample rate for stage processing
             update_stage_sample_rate(&sLRProc, sr);
@@ -518,7 +518,7 @@ namespace lsp
             }
         }
 
-        dspu::filter_type_t stereo_hammer::decode_filter_type(uint8_t slope, bool allpass)
+        dspu::filter_type_t stereo_scissors::decode_filter_type(uint8_t slope, bool allpass)
         {
             switch (slope)
             {
@@ -535,7 +535,7 @@ namespace lsp
             return dspu::FLT_NONE;
         }
 
-        uint32_t stereo_hammer::decode_filter_slope(uint32_t slope, bool allpass)
+        uint32_t stereo_scissors::decode_filter_slope(uint32_t slope, bool allpass)
         {
             switch (slope)
             {
@@ -554,17 +554,17 @@ namespace lsp
             return uint32_t(slope - FSLOPE_24DBO + 1);      // For 24 dB/octave slope should be 1
         }
 
-        float stereo_hammer::decode_filter_gain(uint32_t slope, bool allpass)
+        float stereo_scissors::decode_filter_gain(uint32_t slope, bool allpass)
         {
             return ((allpass) || (slope != FSLOPE_12DBO)) ? GAIN_AMP_0_DB : -GAIN_AMP_0_DB;
         }
 
-        float stereo_hammer::decode_filter_quality(uint32_t slope)
+        float stereo_scissors::decode_filter_quality(uint32_t slope)
         {
             return (slope == FSLOPE_18DBO) ? 1.0f : 0.0f;
         }
 
-        void stereo_hammer::update_stage_settings(stage_t *stage, bool mid_side)
+        void stereo_scissors::update_stage_settings(stage_t *stage, bool mid_side)
         {
             const float bypass          =  stage->pOn->value() < 0.5f;
             const float in_phase        = (stage->pPhase->value() >= 0.5f) ? -1.0f : 1.0f;
@@ -601,7 +601,7 @@ namespace lsp
             np->nFilterSlope            = (filter_on) ? uint8_t(stage->pFilterSlope->value()) + 1 : FSLOPE_OFF;
 
             // Detect jumps
-            constexpr float rot_range   = meta::stereo_hammer_metadata::ROTATE_MAX - meta::stereo_hammer_metadata::ROTATE_MIN;
+            constexpr float rot_range   = meta::stereo_scissors_metadata::ROTATE_MAX - meta::stereo_scissors_metadata::ROTATE_MIN;
             const float rot_delta       = rotate - op->fRotate;
             if (fabsf(rot_delta) >= rot_range * 0.875f)
             {
@@ -648,7 +648,7 @@ namespace lsp
             }
         }
 
-        void stereo_hammer::update_clip_settings(clipper_t *clip, float pre_gain, float post_gain)
+        void stereo_scissors::update_clip_settings(clipper_t *clip, float pre_gain, float post_gain)
         {
             const float reduce          = dspu::db_to_gain(clip->pThreshold->value());
             const float knee            = lsp_min(dspu::db_to_gain(clip->pKnee->value()), 0.999f);
@@ -663,7 +663,7 @@ namespace lsp
             clip->hFunc                 = vSigmoidFunctions[size_t(clip->pFunc->value())];
         }
 
-        void stereo_hammer::update_settings()
+        void stereo_scissors::update_settings()
         {
             const bool bypass       = pBypass->value() >= 0.5f;
             const bool rst_llufs    = pResetLLufs->value() >= 0.5f;
@@ -682,7 +682,7 @@ namespace lsp
             update_stage_settings(&sMSProc, true);
 
             // Update goniometer settings
-            nGonioPeriod        = dspu::hz_to_samples(fSampleRate, meta::stereo_hammer_metadata::GONIO_REFRESH_RATE);
+            nGonioPeriod        = dspu::hz_to_samples(fSampleRate, meta::stereo_scissors_metadata::GONIO_REFRESH_RATE);
             fGonioScale         = dspu::db_to_gain(pGonioScale->value());
             nInMode             = uint8_t(pInMode->value());
             nMonitoring         = uint8_t(pMonitoring->value());
@@ -700,7 +700,7 @@ namespace lsp
             }
         }
 
-        void stereo_hammer::bind_buffers()
+        void stereo_scissors::bind_buffers()
         {
             for (size_t i=0; i<2; ++i)
             {
@@ -710,7 +710,7 @@ namespace lsp
             }
         }
 
-        void stereo_hammer::advance_buffers(size_t samples)
+        void stereo_scissors::advance_buffers(size_t samples)
         {
             for (size_t i=0; i<2; ++i)
             {
@@ -720,7 +720,7 @@ namespace lsp
             }
         }
 
-        void stereo_hammer::measure_levels(stage_t *stage, const float *a, const float *b, measure_t measure, size_t samples)
+        void stereo_scissors::measure_levels(stage_t *stage, const float *a, const float *b, measure_t measure, size_t samples)
         {
             if (stage->nMeasure != measure)
                 return;
@@ -732,7 +732,7 @@ namespace lsp
             stage->vMeasure[1]      = lsp_max(stage->vMeasure[1], b_max);
         }
 
-        void stereo_hammer::process_filters(stage_t *stage, float *a, float *b, size_t offset, size_t total, size_t samples)
+        void stereo_scissors::process_filters(stage_t *stage, float *a, float *b, size_t offset, size_t total, size_t samples)
         {
             // Nothing to process?
             if (stage->sNew.nFilterSlope == FSLOPE_OFF)
@@ -775,7 +775,7 @@ namespace lsp
             }
         }
 
-        void stereo_hammer::process_stage(
+        void stereo_scissors::process_stage(
             stage_t *stage,
             float **ins, float **outs,
             size_t offset, size_t total, size_t samples)
@@ -1006,7 +1006,7 @@ namespace lsp
             stage->sBypass[1].process(outs[1], ins[1], dst_b, samples);
         }
 
-        void stereo_hammer::reset_meters()
+        void stereo_scissors::reset_meters()
         {
             sInClip.fLevel[0]       = GAIN_AMP_M_INF_DB;
             sInClip.fLevel[1]       = GAIN_AMP_M_INF_DB;
@@ -1043,7 +1043,7 @@ namespace lsp
             }
         }
 
-        void stereo_hammer::output_meters()
+        void stereo_scissors::output_meters()
         {
             sInClip.pClip[0]->set_value(clip_reduction(&sInClip, sInClip.fLevel[0]));
             sInClip.pClip[1]->set_value(clip_reduction(&sInClip, sInClip.fLevel[1]));
@@ -1081,7 +1081,7 @@ namespace lsp
             }
         }
 
-        void stereo_hammer::process_goniometer(float **ins, float **outs, size_t samples)
+        void stereo_scissors::process_goniometer(float **ins, float **outs, size_t samples)
         {
             // Check that stream is present
             if (pGoniometer == NULL)
@@ -1140,7 +1140,7 @@ namespace lsp
             }
         }
 
-        float stereo_hammer::update_correlation(float value, dspu::Correlometer & corr, const float *a, const float *b, size_t samples)
+        float stereo_scissors::update_correlation(float value, dspu::Correlometer & corr, const float *a, const float *b, size_t samples)
         {
             float c_min             = 0.0f;
             float c_max             = 0.0f;
@@ -1151,7 +1151,7 @@ namespace lsp
             return (fabs(value) < fabs(c_max)) ? c_max : value;
         }
 
-        float stereo_hammer::clip_reduction(clipper_t *clip, float sample)
+        float stereo_scissors::clip_reduction(clipper_t *clip, float sample)
         {
             const float thresh      = clip->fThreshold;
             const float reduce      = clip->fReduce;
@@ -1167,7 +1167,7 @@ namespace lsp
             return GAIN_AMP_0_DB;
         }
 
-        void stereo_hammer::clip_channel(clipper_t *clip, float *out, const float *in, size_t samples)
+        void stereo_scissors::clip_channel(clipper_t *clip, float *out, const float *in, size_t samples)
         {
             const float thresh      = clip->fThreshold;
             const float reduce      = clip->fReduce;
@@ -1195,7 +1195,7 @@ namespace lsp
             }
         }
 
-        bool stereo_hammer::process_clipper(clipper_t *clip, float **ins, float **outs, size_t offset, size_t total, size_t samples)
+        bool stereo_scissors::process_clipper(clipper_t *clip, float **ins, float **outs, size_t offset, size_t total, size_t samples)
         {
             if ((clip->fPreGainNew == clip->fPreGainNew) &&
                 (clip->fPreGainNew == GAIN_AMP_0_DB) &&
@@ -1273,7 +1273,7 @@ namespace lsp
             return true;
         }
 
-        bool stereo_hammer::apply_input(float **outs, float **ins, size_t samples)
+        bool stereo_scissors::apply_input(float **outs, float **ins, size_t samples)
         {
             switch (nInMode)
             {
@@ -1290,7 +1290,7 @@ namespace lsp
             return false;
         }
 
-        void stereo_hammer::apply_monitoring(float **bufs, size_t samples)
+        void stereo_scissors::apply_monitoring(float **bufs, size_t samples)
         {
             switch (nMonitoring)
             {
@@ -1334,17 +1334,17 @@ namespace lsp
             }
         }
 
-        inline float stereo_hammer::sign_min(float a, float b)
+        inline float stereo_scissors::sign_min(float a, float b)
         {
             return (fabsf(a) < fabsf(b)) ? a : b;
         }
 
-        inline float stereo_hammer::sign_max(float a, float b)
+        inline float stereo_scissors::sign_max(float a, float b)
         {
             return (fabsf(a) < fabsf(b)) ? b : a;
         }
 
-        void stereo_hammer::process_meters(meters_t *m, const float *a, const float *b, size_t samples)
+        void stereo_scissors::process_meters(meters_t *m, const float *a, const float *b, size_t samples)
         {
             float * const tmp_a             = vBuffer[0];
             float * const tmp_b             = vBuffer[1];
@@ -1414,7 +1414,7 @@ namespace lsp
             m->vValues[MTR_TRUE_PEAK]       = m->sTPPeak.value();
         }
 
-        void stereo_hammer::process(size_t samples)
+        void stereo_scissors::process(size_t samples)
         {
             bind_buffers();
             reset_meters();
@@ -1536,7 +1536,7 @@ namespace lsp
             output_meters();
         }
 
-        void stereo_hammer::dump(dspu::IStateDumper *v) const
+        void stereo_scissors::dump(dspu::IStateDumper *v) const
         {
             plug::Module::dump(v);
 

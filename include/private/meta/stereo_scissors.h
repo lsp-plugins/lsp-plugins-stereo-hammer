@@ -2,25 +2,25 @@
  * Copyright (C) 2026 Linux Studio Plugins Project <https://lsp-plug.in/>
  *           (C) 2026 Vladimir Sadovnikov <sadko4u@gmail.com>
  *
- * This file is part of lsp-plugins-stereo-hammer
+ * This file is part of lsp-plugins-stereo-scissors
  * Created on: 08 ноя 2026 г.
  *
- * lsp-plugins-stereo-hammer is free software: you can redistribute it and/or modify
+ * lsp-plugins-stereo-scissors is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Lesser General Public License as published by
  * the Free Software Foundation, either version 3 of the License, or
  * any later version.
  *
- * lsp-plugins-stereo-hammer is distributed in the hope that it will be useful,
+ * lsp-plugins-stereo-scissors is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  * GNU Lesser General Public License for more details.
  *
  * You should have received a copy of the GNU Lesser General Public License
- * along with lsp-plugins-stereo-hammer. If not, see <https://www.gnu.org/licenses/>.
+ * along with lsp-plugins-stereo-scissors. If not, see <https://www.gnu.org/licenses/>.
  */
 
-#ifndef PRIVATE_META_STEREO_HAMMER_H_
-#define PRIVATE_META_STEREO_HAMMER_H_
+#ifndef PRIVATE_META_STEREO_SCISSORS_H_
+#define PRIVATE_META_STEREO_SCISSORS_H_
 
 #include <lsp-plug.in/plug-fw/meta/types.h>
 #include <lsp-plug.in/plug-fw/const.h>
@@ -31,7 +31,7 @@ namespace lsp
     // Plugin metadata
     namespace meta
     {
-        typedef struct stereo_hammer_metadata
+        typedef struct stereo_scissors_metadata
         {
             static constexpr size_t GONIO_REFRESH_RATE          = 20;
             static constexpr float  CORR_PERIOD                 = 100.0f;
@@ -104,12 +104,12 @@ namespace lsp
             static constexpr float  FILTER_FREQ_DFL             = 10.0f;                // Default filter frequency
             static constexpr float  FILTER_FREQ_STEP            = 0.001f;               // Filter frequency step
 
-        } stereo_hammer_metadata;
+        } stereo_scissors_metadata;
 
         // Plugin type metadata
-        extern const plugin_t stereo_hammer;
+        extern const plugin_t stereo_scissors;
 
     } /* namespace meta */
 } /* namespace lsp */
 
-#endif /* PRIVATE_META_STEREO_HAMMER_H_ */
+#endif /* PRIVATE_META_STEREO_SCISSORS_H_ */
