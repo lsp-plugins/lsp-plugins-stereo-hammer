@@ -80,6 +80,12 @@ namespace lsp
                     MON_RIGHT_ONLY,
                 };
 
+                enum metering_t
+                {
+                    METERING_PRE,
+                    METERING_POST,
+                };
+
                 enum meter_position_t
                 {
                     MTRP_IN,
@@ -236,11 +242,13 @@ namespace lsp
                 uint32_t            nGonioPeriod;       // Goniometer period
                 uint8_t             nInMode;            // Input mode
                 uint8_t             nMonitoring;        // Monitoring mode
+                uint8_t             nMetering;          // Metering position
                 float               fGonioScale;        // Goniometer scale
 
+                plug::IPort        *pBypass;            // Bypass
                 plug::IPort        *pInMode;            // Input mode
                 plug::IPort        *pMonitoring;        // Monitoring mode
-                plug::IPort        *pBypass;            // Bypass
+                plug::IPort        *pMetering;          // Monitoring mode
 
                 plug::IPort        *pGonioScale;        // Goniometer scaling
                 plug::IPort        *pGoniometer;        // Goniometer data

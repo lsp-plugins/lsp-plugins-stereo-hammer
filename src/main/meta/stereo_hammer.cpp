@@ -98,6 +98,13 @@ namespace lsp
             { NULL, NULL }
         };
 
+        static const port_item_t metering_selectors[] =
+        {
+            { "Pre",                "stereo_hammer.metering.pre"                },
+            { "Post",               "stereo_hammer.metering.post"               },
+            { NULL, NULL }
+        };
+
         static const port_item_t eq_slopes[] =
         {
             { "6 dB/oct",           "eq.slope.6dbo"                             },
@@ -119,6 +126,7 @@ namespace lsp
             BYPASS,
             COMBO("in_mode", "Input mode", "Input Mode", 0, input_modes),
             COMBO("monitor", "Monitoring mode", "Monitoring", 0, monitoring_selectors),
+            COMBO("meter", "Metering position", "Metering", 0, metering_selectors),
             TRIGGER("r_llufs", "Reset Long-Term Lufs Meter", "Reset LLUFS"),
             TRIGGER("r_ilufs", "Reset Integrated Lufs Meter", "Reset ILUFS"),
 

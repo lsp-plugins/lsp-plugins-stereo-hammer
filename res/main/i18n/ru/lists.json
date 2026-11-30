@@ -10,6 +10,10 @@
 			"pre_gain":	"Предусиление",
 			"rotation": "Вращение"
 		},
+		"metering": {
+			"post": "После",
+			"pre": "Перед"
+		},
 		"monitoring": {			
 			"left": "Левый",
 			"left_only": "Только левый",

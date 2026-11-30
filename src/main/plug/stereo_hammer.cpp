@@ -115,11 +115,13 @@ namespace lsp
             nGonioPeriod        = 0;
             nInMode             = INP_STEREO;
             nMonitoring         = MON_STEREO;
+            nMetering           = METERING_PRE;
             fGonioScale         = GAIN_AMP_0_DB;
 
             pBypass             = NULL;
             pInMode             = NULL;
             pMonitoring         = NULL;
+            pMetering           = NULL;
 
             pGonioScale         = NULL;
             pGoniometer         = NULL;
@@ -323,6 +325,7 @@ namespace lsp
             BIND_PORT(pBypass);
             BIND_PORT(pInMode);
             BIND_PORT(pMonitoring);
+            BIND_PORT(pMetering);
             BIND_PORT(pResetLLufs);
             BIND_PORT(pResetILufs);
 
@@ -677,6 +680,7 @@ namespace lsp
             fGonioScale         = dspu::db_to_gain(pGonioScale->value());
             nInMode             = uint8_t(pInMode->value());
             nMonitoring         = uint8_t(pMonitoring->value());
+            nMetering           = uint8_t(pMetering->value());
 
             // Update meters
             for (size_t i=0; i<MTRP_TOTAL; ++i)
@@ -1461,11 +1465,16 @@ namespace lsp
                     vChannels[0].fLevelOut  = lsp_max(vChannels[0].fLevelOut, out_left);
                     vChannels[1].fLevelOut  = lsp_max(vChannels[1].fLevelOut, out_right);
 
-                    process_meters(&vMeters[MTRP_OUT], outs[0], outs[1], to_do);
+                    if (nMetering == METERING_PRE)
+                        process_meters(&vMeters[MTRP_OUT], outs[0], outs[1], to_do);
                 }
 
-                // Apply monitoring setup
-                apply_monitoring(outs, to_do);
+                // Apply monitoring setup, in-place
+                {
+                    apply_monitoring(outs, to_do);
+                    if (nMetering == METERING_POST)
+                        process_meters(&vMeters[MTRP_OUT], outs[0], outs[1], to_do);
+                }
 
                 // Apply bypasses
                 for (size_t i=0; i<2; ++i)

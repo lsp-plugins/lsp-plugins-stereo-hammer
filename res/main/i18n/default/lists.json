@@ -10,6 +10,10 @@
 			"pre_gain":	"Pre-Gain",
 			"rotation": "Rotation"
 		},
+		"metering": {
+			"post": "Post",
+			"pre": "Pre"
+		},
 		"monitoring": {			
 			"left": "Left",
 			"left_only": "Left Only",

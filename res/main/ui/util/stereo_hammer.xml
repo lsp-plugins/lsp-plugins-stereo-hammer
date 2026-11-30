@@ -138,11 +138,12 @@
 					</cell>
 					<button id="lr_msr" text="labels.measure" value="2" />
 					<button id="lr_msr" text="labels.measure" value="3" />
+					<button id="lr_msr" text="labels.measure" value="4" />
 					<cell cols="2">
-						<button id="lr_msr" text="labels.measure" value="4" />
+						<button id="lr_msr" text="labels.measure" value="5" />
 					</cell>
-					<button id="lr_msr" text="labels.measure" value="5" />
 					<button id="lr_msr" text="labels.measure" value="6" />
+					<button id="lr_msr" text="labels.measure" value="7" />
 				</grid>
 			</vbox>
 		</group>
@@ -249,11 +250,12 @@
 					</cell>
 					<button id="ms_msr" text="labels.measure" value="2" />
 					<button id="ms_msr" text="labels.measure" value="3" />
+					<button id="ms_msr" text="labels.measure" value="4" />
 					<cell cols="2">
-						<button id="ms_msr" text="labels.measure" value="4" />
+						<button id="ms_msr" text="labels.measure" value="5" />
 					</cell>
-					<button id="ms_msr" text="labels.measure" value="5" />
 					<button id="ms_msr" text="labels.measure" value="6" />
+					<button id="ms_msr" text="labels.measure" value="7" />
 				</grid>
 			</vbox>
 		</group>
@@ -609,7 +611,15 @@
 				</group>
 				
 				<group text="groups.monitoring" ipadding="0" hreduce="true">
-					<grid rows="6" cols="2" vspacing="4">
+					<grid rows="7" cols="2" vspacing="4">
+						<cell cols="2">
+							<hbox fill="true" pad.h="6" pad.t="4">
+								<label text="labels.metering" />
+								<button id="meter" text="lists.stereo_hammer.metering.pre" value="0" />
+								<button id="meter" text="lists.stereo_hammer.metering.post" value="1" />
+								<void hexpand="true" />
+							</hbox>
+						</cell>
 						<cell cols="2">
 							<button id="monitor" fill="true" text="lists.stereo_hammer.monitoring.stereo" value="0" pad.h="6" pad.t="4"/>
 						</cell>
