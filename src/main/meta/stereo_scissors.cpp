@@ -200,6 +200,8 @@ namespace lsp
             LOG_CONTROL("goniond", "Maximum dots for plotting goniometer", "Max dots", U_NONE, stereo_scissors_metadata::GONIO_DOTS),
             SWITCH("gon_in", "Show input goniometer", "Gonio In", 1),
             SWITCH("gon_out", "Show output goniometer", "Gonio Out", 1),
+            SWITCH("mtr_in", "Input signal metering", "Meter In", 1),
+            SWITCH("mtr_out", "Output signal metering", "Meter Out", 1),
             CONTROL("zoom", "Zoom", "Gonio Zoom", U_DB, stereo_scissors_metadata::GONIO_SCALE),
             STREAM("gon", "Goniometer stream buffer", 5, 128, 0x8000),
             METER("in_cm", "Input Correlation meter", U_PERCENT, stereo_scissors_metadata::CORRELATION),

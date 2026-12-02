@@ -350,6 +350,8 @@ namespace lsp
             SKIP_PORT("Goniometer dots");
             SKIP_PORT("Show input goniometer");
             SKIP_PORT("Show output goniometer");
+            SKIP_PORT("Show input meters");
+            SKIP_PORT("Show output meters");
             BIND_PORT(pGonioScale);
             BIND_PORT(pGoniometer);
             for (size_t i=0; i<MTRP_TOTAL; ++i)

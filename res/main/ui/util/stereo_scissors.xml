@@ -401,13 +401,21 @@
 				</cell>
 				
 				<group text="groups.metering" hexpand="true">
-					<grid rows="13" cols="3">
+					<grid rows="14" cols="3">
 						<!-- Row 1 -->
+						<cell cols="3">
+							<hbox>
+								<button id="mtr_in" text="labels.chan.in" ui:inject="Button_ref" />
+								<button id="mtr_out" text="labels.chan.out" ui:inject="Button_mix" />
+								<void hexpand="true" />
+							</hbox>
+						</cell>
+						<!-- Row 2 -->
 						<cell cols="3">
 							<label text="labels.chan.correlation" />
 						</cell>
 						
-						<!-- Row 2: correlometers -->
+						<!-- Row 3: correlometers -->
 						<label hreduce="true" text="-1" hfill="true" text.halign="-1" pad.t="2" pad.r="1"/>
 						<ledmeter hexpand="true" text.visible="false">
 							<ledchannel
@@ -422,7 +430,8 @@
 								type="peak"
 								bg.color="bg_schema"
 								balance.color="reference_ref_1"
-								value.color="reference_ref_1" />
+								value.color="reference_ref_1"
+								activity=":mtr_in" />
 							<ledchannel
 								id="out_cm"
 								width.min="13"
@@ -436,16 +445,17 @@
 								hexpand="true"
 								bg.color="bg_schema"
 								balance.color="reference_mix_1"
-								value.color="reference_mix_1" />
+								value.color="reference_mix_1"
+								activity=":mtr_out" />
 						</ledmeter>
 						<label hreduce="true" text="+1" hfill="true" text.halign="1" pad.t="2"/>
 						
-						<!-- Row 3 -->
+						<!-- Row 4 -->
 						<cell cols="3">
 							<label text="labels.balance" />
 						</cell>
 						
-						<!-- Row 4: panometers -->
+						<!-- Row 5: panometers -->
 						<label hreduce="true" text="labels.chan.L_eft" hfill="true" text.halign="-1" pad.t="2" pad.r="1"/>
 						<ledmeter hexpand="true" text.visible="false">
 							<ledchannel
@@ -460,7 +470,8 @@
 								type="peak"
 								bg.color="bg_schema"
 								balance.color="reference_ref_1"
-								value.color="reference_ref_1" />
+								value.color="reference_ref_1"
+								activity=":mtr_in" />
 							<ledchannel
 								id="out_pm"
 								width.min="13"
@@ -474,11 +485,12 @@
 								hexpand="true"
 								bg.color="bg_schema"
 								balance.color="reference_mix_1"
-								value.color="reference_mix_1" />
+								value.color="reference_mix_1"
+								activity=":mtr_out" />
 						</ledmeter>
 						<label hreduce="true" text="labels.chan.R_ight" hfill="true" text.halign="1" pad.t="2"/>
 
-						<!-- Row 5: mid/side balance meters -->
+						<!-- Row 6: mid/side balance meters -->
 						<label hreduce="true" text="labels.chan.M_id" hfill="true" text.halign="-1" pad.t="2" pad.r="1"/>
 						<ledmeter hexpand="true" text.visible="false">
 							<ledchannel
@@ -493,7 +505,8 @@
 								type="peak"
 								bg.color="bg_schema"
 								balance.color="reference_ref_1"
-								value.color="reference_ref_1" />
+								value.color="reference_ref_1"
+								activity=":mtr_in" />
 							<ledchannel
 								id="out_ms"
 								width.min="13"
@@ -507,107 +520,120 @@
 								hexpand="true"
 								bg.color="bg_schema"
 								balance.color="reference_mix_1"
-								value.color="reference_mix_1" />
+								value.color="reference_mix_1"
+								activity=":mtr_out" />
 						</ledmeter>
 						<label hreduce="true" text="labels.chan.S_ide" hfill="true" text.halign="1" pad.t="2"/>
 						
-						<!-- Row 6 -->
+						<!-- Row 7 -->
 						<cell cols="3">
 							<label text="labels.signal" />
 						</cell>
 						
-						<!-- Row 7: RMS meters -->
+						<!-- Row 8: RMS meters -->
 						<label hreduce="true" text="labels.signal.rms" hfill="true" text.halign="-1" pad.t="2" pad.r="1"/>
 						<cell cols="2">
 							<ledmeter hexpand="true" text.visible="true">
 								<ledchannel
 									id="i_rms"
 									min="-72 db" max="12 db" log="true"
-									bg.color="bg_schema" value.color="reference_ref_1" />
+									bg.color="bg_schema" value.color="reference_ref_1"
+									activity=":mtr_in" />
 								<ledchannel
 									id="o_rms"
 									min="-72 db" max="12 db" log="true"
-									bg.color="bg_schema" value.color="reference_mix_1" />
+									bg.color="bg_schema" value.color="reference_mix_1"
+									activity=":mtr_out" />
 							</ledmeter>
 						</cell>
 						
-						<!-- Row 8: True Peak meters -->
+						<!-- Row 9: True Peak meters -->
 						<label hreduce="true" text="labels.signal.t_rue_peak" hfill="true" text.halign="-1" pad.t="2" pad.r="1"/>
 						<cell cols="2">
 							<ledmeter hexpand="true" text.visible="true">
 								<ledchannel
 									id="i_tp"
 									min="-72 db" max="12 db" log="true"
-									bg.color="bg_schema" value.color="reference_ref_1" />
+									bg.color="bg_schema" value.color="reference_ref_1"
+									activity=":mtr_in" />
 								<ledchannel
 									id="o_tp"
 									min="-72 db" max="12 db" log="true"
-									bg.color="bg_schema" value.color="reference_mix_1" />
+									bg.color="bg_schema" value.color="reference_mix_1"
+									activity=":mtr_out" />
 							</ledmeter>
 						</cell>
 						
-						<!-- Row 9 -->
+						<!-- Row 10 -->
 						<cell cols="3">
 							<label text="labels.loudness" />
 						</cell>
 						
-						<!-- Row 10: M-lufs meters -->
+						<!-- Row 11: M-lufs meters -->
 						<label hreduce="true" text="labels.loudness.m_lufs" hfill="true" text.halign="-1" pad.t="2" pad.r="1"/>
 						<cell cols="2">
 							<ledmeter hexpand="true" text.visible="true">
 								<ledchannel
 									id="i_mlufs"
 									min="-36 db" max="12 db" log="true"
-									bg.color="bg_schema" value.color="reference_ref_1" />
+									bg.color="bg_schema" value.color="reference_ref_1"
+									activity=":mtr_in" />
 								<ledchannel
 									id="o_mlufs"
 									min="-36 db" max="12 db" log="true"
-									bg.color="bg_schema" value.color="reference_mix_1" />
+									bg.color="bg_schema" value.color="reference_mix_1"
+									activity=":mtr_out" />
 							</ledmeter>
 						</cell>
 						
-						<!-- Row 11: S-lufs meters -->
+						<!-- Row 12: S-lufs meters -->
 						<label hreduce="true" text="labels.loudness.s_lufs" hfill="true" text.halign="-1" pad.t="2" pad.r="1"/>
 						<cell cols="2">
 							<ledmeter hexpand="true" text.visible="true">
 								<ledchannel
 									id="i_slufs"
 									min="-36 db" max="12 db" log="true"
-									bg.color="bg_schema" value.color="reference_ref_1" />
+									bg.color="bg_schema" value.color="reference_ref_1"
+									activity=":mtr_in" />
 								<ledchannel
 									id="o_slufs"
 									min="-36 db" max="12 db" log="true"
-									bg.color="bg_schema" value.color="reference_mix_1" />
+									bg.color="bg_schema" value.color="reference_mix_1"
+									activity=":mtr_out" />
 							</ledmeter>
 						</cell>
 						
-						<!-- Row 12: L-lufs meters -->
+						<!-- Row 13: L-lufs meters -->
 						<button hreduce="true" id="r_llufs" text="labels.loudness.l_lufs" />
 						<cell cols="2">
 							<ledmeter hexpand="true" text.visible="true">
 								<ledchannel
 									id="i_llufs"
 									min="-36 db" max="12 db" log="true"
-									bg.color="bg_schema" value.color="reference_ref_1" />
+									bg.color="bg_schema" value.color="reference_ref_1"
+									activity=":mtr_in" />
 								<ledchannel
 									id="o_llufs"
 									min="-36 db" max="12 db" log="true"
-									bg.color="bg_schema" value.color="reference_mix_1" />
+									bg.color="bg_schema" value.color="reference_mix_1"
+									activity=":mtr_out" />
 							</ledmeter>
 						</cell>
 						
-						<!-- Row 13: I-lufs meters -->
+						<!-- Row 14: I-lufs meters -->
 						<button hreduce="true" id="r_ilufs" text="labels.loudness.i_lufs" />
 						<cell cols="2">
 							<ledmeter hexpand="true" text.visible="true">
 								<ledchannel
 									id="i_ilufs"
 									min="-36 db" max="12 db" log="true"
-									bg.color="bg_schema" value.color="reference_ref_1" />
+									bg.color="bg_schema" value.color="reference_ref_1"
+									activity=":mtr_in" />
 								<ledchannel
 									id="o_ilufs"
 									min="-36 db" max="12 db" log="true"
-									bg.color="bg_schema" value.color="reference_mix_1" />
+									bg.color="bg_schema" value.color="reference_mix_1"
+									activity=":mtr_out" />
 							</ledmeter>
 						</cell>
 					</grid>
