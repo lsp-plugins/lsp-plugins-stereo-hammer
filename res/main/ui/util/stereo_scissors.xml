@@ -49,8 +49,11 @@
 						<ledchannel id="lr_mlr" min="-72 db" max="24 db" log="true" type="rms_peak" peak.visibility="true" value.color="right"/>
 					</ledmeter>
 				</hbox>
-				<grid rows="5" cols="11">
+				<grid rows="5" cols="13">
 					<!--  rows 1: headings -->
+					<cell cols="2">
+						<label text="labels.trim" />
+					</cell>
 					<cell cols="2">
 						<label text="labels.signal.pregain" />
 					</cell>
@@ -75,6 +78,8 @@
 					</cell>
 					
 					<!--  rows 2: headings -->
+					<label text="labels.chan.left" />
+					<label text="labels.chan.right" />
 					<hbox>
 						<label text="labels.chan.left" />
 						<button id="lr_bpl" font.name="lsp-icons" text="icons.actions.phase" />
@@ -98,6 +103,9 @@
 					</hbox>
 					
 					<!-- Row 3: knobs -->
+					<knob id="lr_tl" scolor="left" />
+					<knob id="lr_tr" scolor="right" />
+					
 					<knob id="lr_blg" scolor="left" />
 					<knob id="lr_brg" scolor="right" />
 					
@@ -116,6 +124,9 @@
 					<knob id="lr_dly" />
 					
 					<!-- Row 4: values -->
+					<value id="lr_tl" />
+					<value id="lr_tr" />
+					
 					<value id="lr_blg" />
 					<value id="lr_brg" />
 					
@@ -133,6 +144,9 @@
 					<value id="lr_dly" />
 					
 					<!-- Row 5: measure buttons -->
+					<cell cols="2">
+						<void />
+					</cell>
 					<cell cols="2">
 						<button id="lr_msr" text="labels.measure" value="0" />
 					</cell>
@@ -162,8 +176,11 @@
 						<ledchannel id="ms_mls" min="-72 db" max="24 db" log="true" type="rms_peak" peak.visibility="true" value.color="side"/>
 					</ledmeter>
 				</hbox>
-				<grid rows="5" cols="11">
+				<grid rows="5" cols="13">
 					<!--  rows 1: headings -->
+					<cell cols="2">
+						<label text="labels.trim" />
+					</cell>
 					<cell cols="2">
 						<label text="labels.signal.pregain" />
 					</cell>
@@ -188,6 +205,9 @@
 					</cell>
 					
 					<!--  rows 2: headings -->
+					<label text="labels.chan.mid" />
+					<label text="labels.chan.side" />
+					
 					<hbox>
 						<label text="labels.chan.mid" />
 						<button id="ms_bpm" font.name="lsp-icons" text="icons.actions.phase" />
@@ -211,6 +231,9 @@
 					</hbox>
 					
 					<!-- Row 3: knobs -->
+					<knob id="ms_tm" scolor="mid" />
+					<knob id="ms_ts" scolor="side" />
+					
 					<knob id="ms_bmg" scolor="mid" />
 					<knob id="ms_bsg" scolor="side" />
 					
@@ -228,6 +251,9 @@
 					<knob id="ms_dly" />
 					
 					<!-- Row 4: values -->
+					<value id="ms_tm" />
+					<value id="ms_ts" />
+					
 					<value id="ms_bmg" />
 					<value id="ms_bsg" />
 					
@@ -245,6 +271,9 @@
 					<value id="ms_dly" />
 					
 					<!-- Row 5: measure buttons -->
+					<cell cols="2">
+						<void />
+					</cell>
 					<cell cols="2">
 						<button id="ms_msr" text="labels.measure" value="0" />
 					</cell>

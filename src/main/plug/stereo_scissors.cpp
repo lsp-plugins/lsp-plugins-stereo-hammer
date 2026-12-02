@@ -143,6 +143,8 @@ namespace lsp
 
             stage->pOn              = NULL;
             stage->pPhase           = NULL;
+            stage->pTrim[0]         = NULL;
+            stage->pTrim[1]         = NULL;
             stage->pPreGain[0]      = NULL;
             stage->pPreGain[1]      = NULL;
             stage->pPreInvert[0]    = NULL;
@@ -167,6 +169,8 @@ namespace lsp
 
         void stereo_scissors::construct_stage_param(stage_param_t *param)
         {
+            param->fTrim[0]         = GAIN_AMP_0_DB;
+            param->fTrim[1]         = GAIN_AMP_0_DB;
             param->fPreGain[0]      = GAIN_AMP_0_DB;
             param->fPreGain[1]      = GAIN_AMP_0_DB;
             param->fPan[0]          = 0.0f;
@@ -392,6 +396,8 @@ namespace lsp
         {
             BIND_PORT(stage->pOn);
             BIND_PORT(stage->pPhase);
+            BIND_PORT(stage->pTrim[0]);
+            BIND_PORT(stage->pTrim[1]);
             BIND_PORT(stage->pPreGain[0]);
             BIND_PORT(stage->pPreGain[1]);
             BIND_PORT(stage->pPreInvert[0]);
@@ -589,6 +595,8 @@ namespace lsp
             stage_param_t * const np    = &stage->sNew;
             stage_param_t * const op    = &stage->sOld;
 
+            np->fTrim[0]                = dspu::db_to_gain(stage->pTrim[0]->value());
+            np->fTrim[1]                = dspu::db_to_gain(stage->pTrim[1]->value());
             np->fPreGain[0]             = stage->pPreGain[0]->value() * in_phase * in_phase0;
             np->fPreGain[1]             = stage->pPreGain[1]->value() * in_phase * in_phase1;
             np->fPan[0]                 = (100.0f - stage->pPan[0]->value()) * 0.005f;
@@ -800,6 +808,39 @@ namespace lsp
             stage_param_t * const pold = &stage->sOld;
             stage_param_t * const pnew = &stage->sNew;
 
+            // Apply trim at input
+            {
+                if (pnew->fTrim[0] != pold->fTrim[0])
+                {
+                    dsp::lin_inter_mul3(
+                        dst_a, src_a,
+                        0.0f, pold->fTrim[0],
+                        total, pnew->fTrim[0],
+                        offset, samples);
+                    src_a       = dst_a;
+                }
+                else if (pnew->fTrim[0] != GAIN_AMP_0_DB)
+                {
+                    dsp::mul_k3(dst_a, src_a, pnew->fTrim[0], samples);
+                    src_a       = dst_a;
+                }
+
+                if (pnew->fTrim[1] != pold->fTrim[1])
+                {
+                    dsp::lin_inter_mul3(
+                        dst_b, src_b,
+                        0.0f, pold->fTrim[1],
+                        total, pnew->fTrim[1],
+                        offset, samples);
+                    src_b       = dst_b;
+                }
+                else if (pnew->fTrim[1] != GAIN_AMP_0_DB)
+                {
+                    dsp::mul_k3(dst_b, src_b, pnew->fTrim[1], samples);
+                    src_b       = dst_b;
+                }
+            }
+
             // Apply pre-gain
             {
                 if (pold->fPreGain[0] != pnew->fPreGain[0])
@@ -1001,6 +1042,37 @@ namespace lsp
                     stage->sDelay[1].process(dst_b, dst_b, samples);
                 }
                 measure_levels(stage, dst_a, dst_b, M_DELAY, samples);
+            }
+
+            // Apply post-trimming
+            {
+                float * const ramp      = vRamp[0];
+
+                if (pnew->fTrim[0] != pold->fTrim[0])
+                {
+                    dsp::lin_inter_set(
+                        ramp,
+                        0.0f, pold->fTrim[0],
+                        total, pnew->fTrim[0],
+                        offset, samples);
+                    dsp::rdiv_k2(ramp, GAIN_AMP_0_DB, samples);
+                    dsp::mul2(dst_a, ramp, samples);
+                }
+                else if (pnew->fTrim[0] != GAIN_AMP_0_DB)
+                    dsp::mul_k2(dst_a, GAIN_AMP_0_DB / pnew->fTrim[0], samples);
+
+                if (pnew->fTrim[1] != pold->fTrim[1])
+                {
+                    dsp::lin_inter_set(
+                        ramp,
+                        0.0f, pold->fTrim[1],
+                        total, pnew->fTrim[1],
+                        offset, samples);
+                    dsp::rdiv_k2(ramp, GAIN_AMP_0_DB, samples);
+                    dsp::mul2(dst_b, ramp, samples);
+                }
+                else if (pnew->fTrim[1] != GAIN_AMP_0_DB)
+                    dsp::mul_k2(dst_b, GAIN_AMP_0_DB / pnew->fTrim[1], samples);
             }
 
             // Apply bypass

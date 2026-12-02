@@ -142,6 +142,8 @@ namespace lsp
             // Stereo stage
             SWITCH("lr_on", "Stereo processor on", "Stereo On", 1),
             SWITCH("lr_ph", "Stereo phase invert", "Phase L/R", 0),
+            CONTROL("lr_tl", "Left trim", "Trim L", U_DB, stereo_scissors_metadata::BOOST),
+            CONTROL("lr_tr", "Right trim", "Trim R", U_DB, stereo_scissors_metadata::BOOST),
             AMP_GAIN100("lr_blg", "Left pre-gain", "Pre-Gain L", GAIN_AMP_0_DB),
             AMP_GAIN100("lr_brg", "Right pre-gain", "Pre-Gain R", GAIN_AMP_0_DB),
             SWITCH("lr_bpl", "Left pre-invert phase", "Pre-Phase L", 0),
@@ -166,6 +168,8 @@ namespace lsp
             // Mid/Side stage
             SWITCH("ms_on", "Mid/Side processor On", "M/S On", 1),
             SWITCH("ms_ph", "Mid/Side phase invert", "Phase M/S", 0),
+            CONTROL("ms_tm", "Mid trim", "Trim M", U_DB, stereo_scissors_metadata::BOOST),
+            CONTROL("ms_ts", "Side trim", "Trim S", U_DB, stereo_scissors_metadata::BOOST),
             AMP_GAIN100("ms_bmg", "Mid pre-gain", "Pre-Gain M", GAIN_AMP_0_DB),
             AMP_GAIN100("ms_bsg", "Side pre-gain", "Pre-Gain S", GAIN_AMP_0_DB),
             SWITCH("ms_bpm", "Mid pre-invert phase", "Pre-Phase M", 0),

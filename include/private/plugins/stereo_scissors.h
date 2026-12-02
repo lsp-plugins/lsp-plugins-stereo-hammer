@@ -143,17 +143,18 @@ namespace lsp
 
                 typedef struct stage_param_t
                 {
-                    float               fPreGain[2];
-                    float               fPan[2];
-                    float               fPostGain[2];
-                    float               fDelay[2];
-                    float               fPreBalance;        // Pre-balance
-                    float               fPostBalance;       // Post-balance
-                    float               fRotate;            // Rotation angle
-                    float               fRotateCos;         // Cosine of the rotation angle
-                    float               fRotateSin;         // Sine of the rotation angle
-                    float               fFilterFreq;        // Filter frequency
-                    uint8_t             nFilterSlope;       // Filter slope
+                    float               fTrim[2];               // Post-Delay trim compensation
+                    float               fPreGain[2];            // Pre-gain
+                    float               fPan[2];                // Panning
+                    float               fPostGain[2];           // Post-gain
+                    float               fDelay[2];              // Delay
+                    float               fPreBalance;            // Pre-balance
+                    float               fPostBalance;           // Post-balance
+                    float               fRotate;                // Rotation angle
+                    float               fRotateCos;             // Cosine of the rotation angle
+                    float               fRotateSin;             // Sine of the rotation angle
+                    float               fFilterFreq;            // Filter frequency
+                    uint8_t             nFilterSlope;           // Filter slope
                 } stage_param_t;
 
                 typedef struct stage_t
@@ -162,13 +163,14 @@ namespace lsp
                     dspu::Bypass        sBypass[2];
                     dspu::Filter        sFilter[2];
 
-                    stage_param_t       sOld;               // Old (actual) settings
-                    stage_param_t       sNew;               // New (updated) settings
-                    float               vMeasure[2];        // Measured values
-                    uint8_t             nMeasure;           // Measurement selection
+                    stage_param_t       sOld;                   // Old (actual) settings
+                    stage_param_t       sNew;                   // New (updated) settings
+                    float               vMeasure[2];            // Measured values
+                    uint8_t             nMeasure;               // Measurement selection
 
                     plug::IPort        *pOn;
                     plug::IPort        *pPhase;
+                    plug::IPort        *pTrim[2];
                     plug::IPort        *pPreGain[2];
                     plug::IPort        *pPreInvert[2];
                     plug::IPort        *pPan[2];
