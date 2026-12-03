@@ -122,7 +122,7 @@ namespace lsp
             pInMode             = NULL;
             pMonitoring         = NULL;
             pMetering           = NULL;
-            pBoost              = NULL;
+            pTrim               = NULL;
 
             pGonioScale         = NULL;
             pGoniometer         = NULL;
@@ -169,8 +169,6 @@ namespace lsp
 
         void stereo_scissors::construct_stage_param(stage_param_t *param)
         {
-            param->fTrim[0]         = GAIN_AMP_0_DB;
-            param->fTrim[1]         = GAIN_AMP_0_DB;
             param->fPreGain[0]      = GAIN_AMP_0_DB;
             param->fPreGain[1]      = GAIN_AMP_0_DB;
             param->fPan[0]          = 0.0f;
@@ -205,8 +203,6 @@ namespace lsp
             clip->fScaling      = 0.0f;
             clip->fPreGainOld   = GAIN_AMP_0_DB;
             clip->fPreGainNew   = GAIN_AMP_0_DB;
-            clip->fPostGainOld  = GAIN_AMP_0_DB;
-            clip->fPostGainNew  = GAIN_AMP_0_DB;
 
             clip->fLevel[0]     = GAIN_AMP_M_INF_DB;
             clip->fLevel[1]     = GAIN_AMP_M_INF_DB;
@@ -333,7 +329,7 @@ namespace lsp
             BIND_PORT(pInMode);
             BIND_PORT(pMonitoring);
             BIND_PORT(pMetering);
-            BIND_PORT(pBoost);
+            BIND_PORT(pTrim);
             BIND_PORT(pResetLLufs);
             BIND_PORT(pResetILufs);
 
@@ -595,10 +591,10 @@ namespace lsp
             stage_param_t * const np    = &stage->sNew;
             stage_param_t * const op    = &stage->sOld;
 
-            np->fTrim[0]                = dspu::db_to_gain(stage->pTrim[0]->value());
-            np->fTrim[1]                = dspu::db_to_gain(stage->pTrim[1]->value());
-            np->fPreGain[0]             = stage->pPreGain[0]->value() * in_phase * in_phase0;
-            np->fPreGain[1]             = stage->pPreGain[1]->value() * in_phase * in_phase1;
+            const float trim_a          = dspu::db_to_gain(stage->pTrim[0]->value());
+            const float trim_b          = dspu::db_to_gain(stage->pTrim[1]->value());
+            np->fPreGain[0]             = stage->pPreGain[0]->value() * in_phase * in_phase0 * trim_a;
+            np->fPreGain[1]             = stage->pPreGain[1]->value() * in_phase * in_phase1 * trim_b;
             np->fPan[0]                 = (100.0f - stage->pPan[0]->value()) * 0.005f;
             np->fPan[1]                 = (100.0f - stage->pPan[1]->value()) * 0.005f;
             np->fPostGain[0]            = stage->pPostGain[0]->value() * out_phase0;
@@ -658,14 +654,13 @@ namespace lsp
             }
         }
 
-        void stereo_scissors::update_clip_settings(clipper_t *clip, float pre_gain, float post_gain)
+        void stereo_scissors::update_clip_settings(clipper_t *clip, float pre_gain)
         {
             const float reduce          = dspu::db_to_gain(clip->pThreshold->value());
             const float knee            = lsp_min(dspu::db_to_gain(clip->pKnee->value()), 0.999f);
             const float non_knee        = GAIN_AMP_0_DB - knee;
 
             clip->fPreGainNew           = pre_gain * clip->pGain->value();
-            clip->fPostGainNew          = post_gain;
             clip->fThreshold            = 1.0f / reduce;
             clip->fReduce               = reduce;
             clip->fKnee                 = knee;
@@ -678,7 +673,7 @@ namespace lsp
             const bool bypass       = pBypass->value() >= 0.5f;
             const bool rst_llufs    = pResetLLufs->value() >= 0.5f;
             const bool rst_ilufs    = pResetILufs->value() >= 0.5f;
-            const float boost       = dspu::db_to_gain(pBoost->value());
+            const float trim        = dspu::db_to_gain(pTrim->value());
 
             for (size_t i=0; i<2; ++i)
             {
@@ -686,8 +681,8 @@ namespace lsp
                 c->sBypass.set_bypass(bypass);
             }
 
-            update_clip_settings(&sInClip, boost, GAIN_AMP_0_DB);
-            update_clip_settings(&sOutClip, GAIN_AMP_0_DB, 1.0f / boost);
+            update_clip_settings(&sInClip, trim);
+            update_clip_settings(&sOutClip, GAIN_AMP_0_DB);
             update_stage_settings(&sLRProc, false);
             update_stage_settings(&sMSProc, true);
 
@@ -742,20 +737,20 @@ namespace lsp
             stage->vMeasure[1]      = lsp_max(stage->vMeasure[1], b_max);
         }
 
-        void stereo_scissors::process_filters(stage_t *stage, float *a, float *b, size_t offset, size_t total, size_t samples)
+        bool stereo_scissors::process_filters(stage_t *stage, float *a, float *b, const float *in_a, const float *in_b, size_t offset, size_t total, size_t samples)
         {
             // Nothing to process?
             if (stage->sNew.nFilterSlope == FSLOPE_OFF)
-                return;
+                return false;
 
             // Check that frequency of the filter did not change
             const float old_freq        = stage->sOld.fFilterFreq;
             const float new_freq        = stage->sNew.fFilterFreq;
             if (old_freq == new_freq)
             {
-                stage->sFilter[0].process(a, a, samples);
-                stage->sFilter[1].process(b, b, samples);
-                return;
+                stage->sFilter[0].process(a, in_a, samples);
+                stage->sFilter[1].process(b, in_b, samples);
+                return true;
             }
 
             // Frequency has changed, need to smooth
@@ -765,7 +760,8 @@ namespace lsp
             for (size_t f=0; f<2; ++f)
             {
                 dspu::Filter * const xf     = &stage->sFilter[f];
-                float *buf                  = (f == 0) ? a : b;
+                const float *sbuf           = (f == 0) ? in_a : in_b;
+                float *dbuf                 = (f == 0) ? a : b;
                 xf->get_params(&fp);
                 const float delta_freq      = logf(new_freq / old_freq);
 
@@ -778,11 +774,19 @@ namespace lsp
                     // Tune the filter
                     fp.fFreq                    = old_freq * expf(delta_freq * k);
                     xf->update(&fp);
-                    xf->process(&buf[i], &buf[i], count);
+                    xf->process(&dbuf[i], &sbuf[i], count);
 
                     i                          += count;
                 }
             }
+
+            return true;
+        }
+
+        inline float *stereo_scissors::select_temp_buffer(const float *curr, size_t index)
+        {
+            channel_t * const c     = &vChannels[index];
+            return (c->vTemp[0] != curr) ? c->vTemp[0] : c->vTemp[1];
         }
 
         void stereo_scissors::process_stage(
@@ -790,83 +794,56 @@ namespace lsp
             float **ins, float **outs,
             size_t offset, size_t total, size_t samples)
         {
-            float * src_a           = ins[0];
-            float * src_b           = ins[1];
-            float * dst_a           = vChannels[0].vTemp[0];
-            float * dst_b           = vChannels[1].vTemp[0];
-            int temp                = 1;
-
-            // Function to swap buffers between vTemp[0] and vTemp[1]
-            auto swap_buffers       = [&]() {
-                src_a                   = dst_a;
-                src_b                   = dst_b;
-                dst_a                   = vChannels[0].vTemp[temp];
-                dst_b                   = vChannels[1].vTemp[temp];
-                temp                   ^= 1;
-            };
+            const float * src_a     = ins[0];
+            const float * src_b     = ins[1];
+            float * dst_a           = NULL;
+            float * dst_b           = NULL;
 
             stage_param_t * const pold = &stage->sOld;
             stage_param_t * const pnew = &stage->sNew;
 
-            // Apply trim at input
-            {
-                if (pnew->fTrim[0] != pold->fTrim[0])
-                {
-                    dsp::lin_inter_mul3(
-                        dst_a, src_a,
-                        0.0f, pold->fTrim[0],
-                        total, pnew->fTrim[0],
-                        offset, samples);
-                    src_a       = dst_a;
-                }
-                else if (pnew->fTrim[0] != GAIN_AMP_0_DB)
-                {
-                    dsp::mul_k3(dst_a, src_a, pnew->fTrim[0], samples);
-                    src_a       = dst_a;
-                }
-
-                if (pnew->fTrim[1] != pold->fTrim[1])
-                {
-                    dsp::lin_inter_mul3(
-                        dst_b, src_b,
-                        0.0f, pold->fTrim[1],
-                        total, pnew->fTrim[1],
-                        offset, samples);
-                    src_b       = dst_b;
-                }
-                else if (pnew->fTrim[1] != GAIN_AMP_0_DB)
-                {
-                    dsp::mul_k3(dst_b, src_b, pnew->fTrim[1], samples);
-                    src_b       = dst_b;
-                }
-            }
-
             // Apply pre-gain
             {
+                dst_a       = select_temp_buffer(src_a, 0);
+                dst_b       = select_temp_buffer(src_b, 1);
+
                 if (pold->fPreGain[0] != pnew->fPreGain[0])
+                {
                     dsp::lin_inter_mul3(
                         dst_a, src_a,
                         0.0f, pold->fPreGain[0],
                         total, pnew->fPreGain[0],
                         offset, samples);
-                else
+                    src_a       = dst_a;
+                }
+                else if (pnew->fPreGain[0] != GAIN_AMP_0_DB)
+                {
                     dsp::mul_k3(dst_a, src_a, pnew->fPreGain[0], samples);
+                    src_a       = dst_a;
+                }
 
                 if (pold->fPreGain[1] != pnew->fPreGain[1])
+                {
                     dsp::lin_inter_mul3(
                         dst_b, src_b,
                         0.0f, pold->fPreGain[1],
                         total, pnew->fPreGain[1],
                         offset, samples);
-                else
+                    src_b       = dst_b;
+                }
+                else if (pnew->fPreGain[1] != GAIN_AMP_0_DB)
+                {
                     dsp::mul_k3(dst_b, src_b, pnew->fPreGain[1], samples);
+                    src_b       = dst_b;
+                }
 
-                measure_levels(stage, dst_a, dst_b, M_PRE_GAIN, samples);
+                measure_levels(stage, src_a, src_b, M_PRE_GAIN, samples);
             }
 
             // Apply pre-panning
             {
-                swap_buffers();
+                dst_a       = select_temp_buffer(src_a, 0);
+                dst_b       = select_temp_buffer(src_b, 1);
 
                 // Channel A
                 if (pold->fPan[0] != pnew->fPan[0])
@@ -908,36 +885,46 @@ namespace lsp
                     dsp::fmadd_k3(dst_b, src_b, 1.0f - pnew->fPan[1], samples);
                 }
 
-                measure_levels(stage, dst_a, dst_b, M_PANNING, samples);
+                src_a       = dst_a;
+                src_b       = dst_b;
+                measure_levels(stage, src_a, src_b, M_PANNING, samples);
             }
 
-            // Apply Pre-Balancing, in-place, no need to swap buffers
+            // Apply Pre-Balancing
             {
+                dst_a       = select_temp_buffer(src_a, 0);
+                dst_b       = select_temp_buffer(src_b, 1);
+
                 if (pold->fPreBalance != pnew->fPreBalance)
                 {
-                    dsp::lin_inter_mul2(
-                        dst_a,
+                    dsp::lin_inter_mul3(
+                        dst_a, src_a,
                         0.0f, 1.0f - pold->fPreBalance,
                         total, 1.0f - pnew->fPreBalance,
                         offset, samples);
-                    dsp::lin_inter_mul2(
-                        dst_b,
+                    dsp::lin_inter_mul3(
+                        dst_b, src_b,
                         0.0f, 1.0f + pold->fPreBalance,
                         total, 1.0f + pnew->fPreBalance,
                         offset, samples);
+                    src_a       = dst_a;
+                    src_b       = dst_b;
                 }
-                else
+                else if (pnew->fPreBalance != 0.0f)
                 {
-                    dsp::mul_k2(dst_a, 1.0f - pnew->fPreBalance, samples);
-                    dsp::mul_k2(dst_b, 1.0f + pnew->fPreBalance, samples);
+                    dsp::mul_k3(dst_a, src_a, 1.0f - pnew->fPreBalance, samples);
+                    dsp::mul_k3(dst_b, src_b, 1.0f + pnew->fPreBalance, samples);
+                    src_a       = dst_a;
+                    src_b       = dst_b;
                 }
 
-                measure_levels(stage, dst_a, dst_b, M_PRE_BALANCE, samples);
+                measure_levels(stage, src_a, src_b, M_PRE_BALANCE, samples);
             }
 
             // Apply rotation
             {
-                swap_buffers();
+                dst_a       = select_temp_buffer(src_a, 0);
+                dst_b       = select_temp_buffer(src_b, 1);
 
                 if (pold->fRotate != pnew->fRotate)
                 {
@@ -959,70 +946,106 @@ namespace lsp
                     dsp::fmsub3(dst_a, src_b, ramp_sin, samples);
                     dsp::mul3(dst_b, src_a, ramp_sin, samples);
                     dsp::fmadd3(dst_b, src_b, ramp_cos, samples);
+
+                    src_a       = dst_a;
+                    src_b       = dst_b;
                 }
-                else
+                else if (pnew->fRotateCos != 1.0f)
                 {
                     dsp::mix_copy2(dst_a, src_a, src_b, pnew->fRotateCos, -pnew->fRotateSin, samples);
                     dsp::mix_copy2(dst_b, src_a, src_b, pnew->fRotateSin, pnew->fRotateCos, samples);
+
+                    src_a       = dst_a;
+                    src_b       = dst_b;
                 }
 
-                measure_levels(stage, dst_a, dst_b, M_ROTATION, samples);
+                measure_levels(stage, src_a, src_b, M_ROTATION, samples);
             }
 
-            // Apply filters, in-place, no need to swap buffers
+            // Apply filters
             {
-                process_filters(stage, dst_a, dst_b, offset, total, samples);
-                measure_levels(stage, dst_a, dst_b, M_FILTER, samples);
+                dst_a       = select_temp_buffer(src_a, 0);
+                dst_b       = select_temp_buffer(src_b, 1);
+
+                if (process_filters(stage, dst_a, dst_b, src_a, src_b, offset, total, samples))
+                {
+                    src_a       = dst_a;
+                    src_b       = dst_b;
+                }
+
+                measure_levels(stage, src_a, src_b, M_FILTER, samples);
             }
 
-            // Apply post-gain, in-place, no need to swap buffers
+            // Apply post-gain
             {
+                dst_a       = select_temp_buffer(src_a, 0);
+                dst_b       = select_temp_buffer(src_b, 1);
+
                 if (pold->fPostGain[0] != pnew->fPostGain[0])
-                    dsp::lin_inter_mul2(
-                        dst_a,
+                {
+                    dsp::lin_inter_mul3(
+                        dst_a, src_a,
                         0.0f, pold->fPostGain[0],
                         total, pnew->fPostGain[0],
                         offset, samples);
-                else
-                    dsp::mul_k2(dst_a, pnew->fPostGain[0], samples);
+                    src_a       = dst_a;
+                }
+                else if (pnew->fPostGain[0] != GAIN_AMP_0_DB)
+                {
+                    dsp::mul_k3(dst_a, src_a, pnew->fPostGain[0], samples);
+                    src_a       = dst_a;
+                }
 
                 if (pold->fPostGain[1] != pnew->fPostGain[1])
-                    dsp::lin_inter_mul2(
-                        dst_b,
+                {
+                    dsp::lin_inter_mul3(
+                        dst_b, src_b,
                         0.0f, pold->fPostGain[1],
                         total, pnew->fPostGain[1],
                         offset, samples);
-                else
-                    dsp::mul_k2(dst_b, pnew->fPostGain[1], samples);
+                    src_b       = dst_b;
+                }
+                else if (pnew->fPostGain[1] != GAIN_AMP_0_DB)
+                {
+                    dsp::mul_k3(dst_b, src_b, pnew->fPostGain[1], samples);
+                    src_b       = dst_b;
+                }
 
-                measure_levels(stage, dst_a, dst_b, M_POST_GAIN, samples);
+                measure_levels(stage, src_a, src_b, M_POST_GAIN, samples);
             }
 
-            // Apply post balance, in-place, no need to swap buffers
+            // Apply post balance
             {
+                dst_a       = select_temp_buffer(src_a, 0);
+                dst_b       = select_temp_buffer(src_b, 1);
+
                 if (pold->fPostBalance != pnew->fPostBalance)
                 {
-                    dsp::lin_inter_mul2(
-                        dst_a,
+                    dsp::lin_inter_mul3(
+                        dst_a, src_a,
                         0.0f, 1.0f - pold->fPostBalance,
                         total, 1.0f - pnew->fPostBalance,
                         offset, samples);
-                    dsp::lin_inter_mul2(
-                        dst_b,
+                    dsp::lin_inter_mul3(
+                        dst_b, src_b,
                         0.0f, 1.0f + pold->fPostBalance,
                         total, 1.0f + pnew->fPostBalance,
                         offset, samples);
+                    src_a       = dst_a;
+                    src_b       = dst_b;
                 }
-                else
+                else if (pnew->fPostBalance != 0.0f)
                 {
-                    dsp::mul_k2(dst_a, 1.0f - pnew->fPostBalance, samples);
-                    dsp::mul_k2(dst_b, 1.0f + pnew->fPostBalance, samples);
+                    dsp::mul_k3(dst_a, src_a, 1.0f - pnew->fPostBalance, samples);
+                    dsp::mul_k3(dst_b, src_b, 1.0f + pnew->fPostBalance, samples);
+                    src_a       = dst_a;
+                    src_b       = dst_b;
                 }
 
-                measure_levels(stage, dst_a, dst_b, M_POST_BALANCE, samples);
+                measure_levels(stage, src_a, src_b, M_POST_BALANCE, samples);
             }
 
-            // Apply delay, do in-place, no need to swap buffers
+            // Apply delay
             {
                 if ((pnew->fDelay[0] != pold->fDelay[0]) ||
                     (pnew->fDelay[1] != pold->fDelay[1]))
@@ -1031,53 +1054,25 @@ namespace lsp
                     const float delay_a     = pnew->fDelay[0] * k + pold->fDelay[0] * (1.0f - k);
                     const float delay_b     = pnew->fDelay[1] * k + pold->fDelay[1] * (1.0f - k);
 
-                    stage->sDelay[0].process_ramping(dst_a, dst_a, delay_a, samples);
-                    stage->sDelay[1].process_ramping(dst_b, dst_b, delay_b, samples);
+                    stage->sDelay[0].process_ramping(dst_a, src_a, delay_a, samples);
+                    stage->sDelay[1].process_ramping(dst_b, src_b, delay_b, samples);
                 }
                 else
                 {
                     stage->sDelay[0].set_delay(pnew->fDelay[0]);
                     stage->sDelay[1].set_delay(pnew->fDelay[1]);
-                    stage->sDelay[0].process(dst_a, dst_a, samples);
-                    stage->sDelay[1].process(dst_b, dst_b, samples);
+                    stage->sDelay[0].process(dst_a, src_a, samples);
+                    stage->sDelay[1].process(dst_b, src_b, samples);
                 }
-                measure_levels(stage, dst_a, dst_b, M_DELAY, samples);
-            }
 
-            // Apply post-trimming
-            {
-                float * const ramp      = vRamp[0];
-
-                if (pnew->fTrim[0] != pold->fTrim[0])
-                {
-                    dsp::lin_inter_set(
-                        ramp,
-                        0.0f, pold->fTrim[0],
-                        total, pnew->fTrim[0],
-                        offset, samples);
-                    dsp::rdiv_k2(ramp, GAIN_AMP_0_DB, samples);
-                    dsp::mul2(dst_a, ramp, samples);
-                }
-                else if (pnew->fTrim[0] != GAIN_AMP_0_DB)
-                    dsp::mul_k2(dst_a, GAIN_AMP_0_DB / pnew->fTrim[0], samples);
-
-                if (pnew->fTrim[1] != pold->fTrim[1])
-                {
-                    dsp::lin_inter_set(
-                        ramp,
-                        0.0f, pold->fTrim[1],
-                        total, pnew->fTrim[1],
-                        offset, samples);
-                    dsp::rdiv_k2(ramp, GAIN_AMP_0_DB, samples);
-                    dsp::mul2(dst_b, ramp, samples);
-                }
-                else if (pnew->fTrim[1] != GAIN_AMP_0_DB)
-                    dsp::mul_k2(dst_b, GAIN_AMP_0_DB / pnew->fTrim[1], samples);
+                src_a       = dst_a;
+                src_b       = dst_b;
+                measure_levels(stage, src_a, src_b, M_DELAY, samples);
             }
 
             // Apply bypass
-            stage->sBypass[0].process(outs[0], ins[0], dst_a, samples);
-            stage->sBypass[1].process(outs[1], ins[1], dst_b, samples);
+            stage->sBypass[0].process(outs[0], ins[0], src_a, samples);
+            stage->sBypass[1].process(outs[1], ins[1], src_b, samples);
         }
 
         void stereo_scissors::reset_meters()
@@ -1273,8 +1268,6 @@ namespace lsp
         {
             if ((clip->fPreGainNew == clip->fPreGainNew) &&
                 (clip->fPreGainNew == GAIN_AMP_0_DB) &&
-                (clip->fPostGainNew == clip->fPostGainNew) &&
-                (clip->fPostGainNew == GAIN_AMP_0_DB) &&
                 (clip->hFunc == NULL))
                 return false;
 
@@ -1322,26 +1315,6 @@ namespace lsp
 
                 src[0]                  = outs[0];
                 src[1]                  = outs[1];
-            }
-
-            // Apply output gain
-            if (clip->fPostGainNew != clip->fPostGainOld)
-            {
-                dsp::lin_inter_mul3(
-                    outs[0], src[0],
-                    0.0f, clip->fPostGainOld,
-                    total, clip->fPostGainNew,
-                    offset, samples);
-                dsp::lin_inter_mul3(
-                    outs[1], src[1],
-                    0.0f, clip->fPostGainOld,
-                    total, clip->fPostGainNew,
-                    offset, samples);
-            }
-            else if (clip->fPostGainNew != GAIN_AMP_0_DB)
-            {
-                dsp::mul_k3(outs[0], src[0], clip->fPostGainNew, samples);
-                dsp::mul_k3(outs[1], src[1], clip->fPostGainNew, samples);
             }
 
             return true;
@@ -1602,9 +1575,7 @@ namespace lsp
             sLRProc.sOld            = sLRProc.sNew;
             sMSProc.sOld            = sMSProc.sNew;
             sInClip.fPreGainOld     = sInClip.fPreGainNew;
-            sInClip.fPostGainOld    = sInClip.fPostGainNew;
             sOutClip.fPreGainOld    = sOutClip.fPreGainNew;
-            sOutClip.fPostGainOld   = sOutClip.fPostGainNew;
 
             // Output meters and graphs
             output_meters();

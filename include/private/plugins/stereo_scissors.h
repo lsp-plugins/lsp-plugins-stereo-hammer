@@ -130,8 +130,6 @@ namespace lsp
                     float                       fScaling;       // Scaling factor
                     float                       fPreGainOld;    // Pre-gain old
                     float                       fPreGainNew;    // Pre-gain new
-                    float                       fPostGainOld;   // Post-gain old
-                    float                       fPostGainNew;   // Post-gain new
                     float                       fLevel[2];      // Maximum input gain level
 
                     plug::IPort                *pGain;          // Gain port
@@ -143,7 +141,6 @@ namespace lsp
 
                 typedef struct stage_param_t
                 {
-                    float               fTrim[2];               // Post-Delay trim compensation
                     float               fPreGain[2];            // Pre-gain
                     float               fPan[2];                // Panning
                     float               fPostGain[2];           // Post-gain
@@ -253,7 +250,7 @@ namespace lsp
                 plug::IPort        *pInMode;            // Input mode
                 plug::IPort        *pMonitoring;        // Monitoring mode
                 plug::IPort        *pMetering;          // Monitoring mode
-                plug::IPort        *pBoost;             // Boost
+                plug::IPort        *pTrim;              // Trim
 
                 plug::IPort        *pGonioScale;        // Goniometer scaling
                 plug::IPort        *pGoniometer;        // Goniometer data
@@ -285,7 +282,7 @@ namespace lsp
                 void                reset_meters();
                 void                output_meters();
                 void                update_stage_settings(stage_t *stage, bool mid_side);
-                void                update_clip_settings(clipper_t *clip, float pre_gain, float post_gain);
+                void                update_clip_settings(clipper_t *clip, float pre_gain);
                 void                do_destroy();
                 void                bind_buffers();
                 void                advance_buffers(size_t samples);
@@ -296,11 +293,12 @@ namespace lsp
                 void                process_goniometer(float **ins, float **outs, size_t samples);
                 bool                process_clipper(clipper_t *clip, float **ins, float **outs, size_t offset, size_t total, size_t samples);
                 void                process_meters(meters_t *m, const float *a, const float *b, size_t samples);
-                void                process_filters(stage_t *stage, float *a, float *b, size_t offset, size_t total, size_t samples);
+                bool                process_filters(stage_t *stage, float *a, float *b, const float *in_a, const float *in_b, size_t offset, size_t total, size_t samples);
                 float               update_correlation(float value, dspu::Correlometer & corr, const float *a, const float *b, size_t samples);
                 bool                apply_input(float **outs, float **ins, size_t samples);
                 void                apply_monitoring(float **bufs, size_t samples);
                 void                update_stage_sample_rate(stage_t *stage, long sr);
+                inline float       *select_temp_buffer(const float *curr, size_t index);
 
             public:
                 explicit stereo_scissors(const meta::plugin_t *meta);

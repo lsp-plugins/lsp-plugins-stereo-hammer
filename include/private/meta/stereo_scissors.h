@@ -39,10 +39,10 @@ namespace lsp
             static constexpr float  PEAK_HOLD_TIME              = 5000.0f;              // 5 seconds hold time for peaks
             static constexpr float  PEAK_RELEASE_TIME           = 200.0f;               // 200 milliseconds release time for peaks
 
-            static constexpr float  BOOST_MIN                   = -60.0f;               // Boost gain minimum
-            static constexpr float  BOOST_MAX                   = 60.0f;                // Boost gain maximum
-            static constexpr float  BOOST_DFL                   = 0.0f;                 // Default boost gain
-            static constexpr float  BOOST_STEP                  = 0.1f;                 // Boost gain step
+            static constexpr float  TRIM_MIN                    = -60.0f;               // Boost gain minimum
+            static constexpr float  TRIM_MAX                    = 60.0f;                // Boost gain maximum
+            static constexpr float  TRIM_DFL                    = 0.0f;                 // Default boost gain
+            static constexpr float  TRIM_STEP                   = 0.1f;                 // Boost gain step
 
             static constexpr float  DELAY_SHIFT_MIN             = -50.0f;               // Min delay shift between channels
             static constexpr float  DELAY_SHIFT_MAX             = 50.0f;                // Max delay shift between channels

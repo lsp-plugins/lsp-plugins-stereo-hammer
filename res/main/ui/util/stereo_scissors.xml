@@ -4,7 +4,7 @@
 		<group text="groups.input">
 			<vbox>
 				<hbox>
-					<label text="labels.input" />
+					<label text="labels.trim" />
 					<button id="in_mode" text="lists.stereo_scissors.monitoring.stereo" value="0" />
 					<button id="in_mode" text="lists.stereo_scissors.monitoring.mid_side" value="1" />
 					<button id="in_mode" text="lists.stereo_scissors.monitoring.side_mid" value="2" />
@@ -13,21 +13,21 @@
 				<grid rows="3" cols="5">
 					<!-- Row 1 -->
 					<label text="labels.gain" />
-					<label text="labels.boost" />
+					<label text="labels.trim" />
 					<label text="labels.signal.clipping" />
 					<label text="labels.threshold" />
 					<label text="labels.knee" />
 					
 					<!-- Row 2 -->
 					<knob id="g_in" />
-					<knob id="boost" />
+					<knob id="trim" />
 					<combo id="in_cf" />
 					<knob id="in_cth" />
 					<knob id="in_kn" />
 					
 					<!-- Row 3 -->
 					<value id="g_in" />
-					<value id="boost" />
+					<value id="trim" />
 					<ledmeter hexpand="true" height.min="256" angle="0">
 						<ledchannel id="in_cml" min="-36 db" max="0 db" log="true" type="peak" balance="0 db" balance.visibility="true" value.color="blue"/>
 						<ledchannel id="in_cmr" min="-36 db" max="0 db" log="true" type="peak" balance="0 db" balance.visibility="true" value.color="blue"/>
@@ -144,10 +144,7 @@
 					<value id="lr_dly" />
 					
 					<!-- Row 5: measure buttons -->
-					<cell cols="2">
-						<void />
-					</cell>
-					<cell cols="2">
+					<cell cols="4">
 						<button id="lr_msr" text="labels.measure" value="0" />
 					</cell>
 					<cell cols="2">
@@ -271,10 +268,7 @@
 					<value id="ms_dly" />
 					
 					<!-- Row 5: measure buttons -->
-					<cell cols="2">
-						<void />
-					</cell>
-					<cell cols="2">
+					<cell cols="4">
 						<button id="ms_msr" text="labels.measure" value="0" />
 					</cell>
 					<cell cols="2">
